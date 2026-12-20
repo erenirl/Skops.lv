@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <rect width="96" height="96" rx="20" fill="#F6F5F1"/>
+  <!-- IO Bracket -->
+  <path d="M16 24V72H20V66H22V30H20V24H16Z" fill="#5C645E"/>
+  <rect x="13" y="24" width="7" height="3.5" rx="1" fill="#1C211E"/>
+  <!-- PCIe Gold Connector -->
+  <rect x="26" y="64" width="38" height="5" rx="1" fill="#B86B1B"/>
+  <path d="M30 64V69M34 64V69M38 64V69M42 64V69M46 64V69M50 64V69M54 64V69M58 64V69" stroke="#FDF4E7" stroke-width="1.2"/>
+  <!-- Shroud Body -->
+  <rect x="20" y="30" width="63" height="34" rx="5" fill="#1C211E"/>
+  <rect x="23" y="33" width="57" height="28" rx="3" fill="#2A312D"/>
+  <!-- Dual Fans -->
+  <circle cx="39" cy="47" r="11" fill="#1C211E" stroke="#4D5750" stroke-width="1.5"/>
+  <circle cx="39" cy="47" r="3.5" fill="#B86B1B"/>
+  <path d="M39 38C42 38 44 41 42 44M48 47C48 50 45 52 42 50M39 56C36 56 34 53 36 50M30 47C30 44 33 42 36 44" stroke="#EAF3EF" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="65" cy="47" r="11" fill="#1C211E" stroke="#4D5750" stroke-width="1.5"/>
+  <circle cx="65" cy="47" r="3.5" fill="#2D5A4C"/>
+  <path d="M65 38C68 38 70 41 68 44M74 47C74 50 71 52 68 50M65 56C62 56 60 53 62 50M56 47C56 44 59 42 62 44" stroke="#EAF3EF" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Subtle accent bar -->
+  <rect x="26" y="31" width="22" height="2.2" rx="1.1" fill="#B86B1B"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <rect width="96" height="96" rx="20" fill="#F6F5F1"/>
+  <!-- M.2 NVMe diagonal card -->
+  <g transform="rotate(-18 48 48)">
+    <!-- PCB -->
+    <rect x="12" y="34" width="72" height="28" rx="3" fill="#2D5A4C"/>
+    <!-- Left semi-circle mount notch -->
+    <circle cx="12" cy="48" r="3.5" fill="#F6F5F1"/>
+    <!-- Controller chip -->
+    <rect x="20" y="39" width="14" height="18" rx="2" fill="#1C211E"/>
+    <circle cx="27" cy="48" r="2.5" fill="#B86B1B"/>
+    <!-- NAND Flash Label / Heatsink -->
+    <rect x="38" y="38" width="32" height="20" rx="2" fill="#FFFFFF"/>
+    <rect x="38" y="38" width="32" height="6" rx="2" fill="#B86B1B"/>
+    <rect x="42" y="48" width="16" height="2.4" rx="1.2" fill="#1C211E"/>
+    <rect x="42" y="53" width="10" height="2" rx="1" fill="#5C645E"/>
+    <!-- M-key Gold connector -->
+    <rect x="74" y="36" width="10" height="24" rx="1" fill="#B86B1B"/>
+    <rect x="74" y="52" width="10" height="2.8" fill="#2D5A4C"/>
+    <path d="M76 38H84M76 42H84M76 46H84M76 49H84M76 57H84" stroke="#FDF4E7" stroke-width="1"/>
+  </g>
+</svg>

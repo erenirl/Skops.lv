@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <rect width="96" height="96" rx="20" fill="#F6F5F1"/>
+  <!-- Pins -->
+  <g stroke="#B86B1B" stroke-width="2.4" stroke-linecap="round">
+    <path d="M31 15V22M39 15V22M48 15V22M57 15V22M65 15V22"/>
+    <path d="M31 74V81M39 74V81M48 74V81M57 74V81M65 74V81"/>
+    <path d="M15 31H22M15 39H22M15 48H22M15 57H22M15 65H22"/>
+    <path d="M74 31H81M74 39H81M74 48H81M74 57H81M74 65H81"/>
+  </g>
+  <!-- Substrate -->
+  <rect x="21" y="21" width="54" height="54" rx="7" fill="#2D5A4C"/>
+  <!-- Pin 1 triangle -->
+  <path d="M25 71L25 65L31 71H25Z" fill="#B86B1B"/>
+  <!-- Heat spreader (IHS) -->
+  <rect x="29" y="29" width="38" height="38" rx="5" fill="#E6E2D8" stroke="#FFFFFF" stroke-width="1.5"/>
+  <!-- Inner die outline -->
+  <rect x="37" y="37" width="22" height="22" rx="3" fill="#1C211E"/>
+  <rect x="42" y="42" width="12" height="12" rx="2" fill="#B86B1B"/>
+  <circle cx="48" cy="48" r="2.5" fill="#FDF4E7"/>
+</svg>

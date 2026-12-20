@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@theme {
+	/* Calm Baltic Amber brand palette */
+	--color-amber-brand: #b86b1b;
+	--color-amber-hover: #9a5714;
+	--color-amber-soft: #fdf4e7;
+	--color-amber-border: #f3dec0;
+
+	/* Deep Baltic Pine (savings, drops, in-stock, free shipping) */
+	--color-pine: #2d5a4c;
+	--color-pine-hover: #23473c;
+	--color-sage: #eaf3ef;
+	--color-sage-border: #cce1d7;
+
+	/* Neutral Coastal Linen canvas & ink */
+	--color-linen: #f6f5f1;
+	--color-linen-deep: #eceae2;
+	--color-surface: #ffffff;
+	--color-hairline: #e6e2d8;
+	--color-hairline-strong: #d5cfc2;
+	--color-ink: #1c211e;
+	--color-ink-secondary: #3b423d;
+	--color-muted: #5c645e;
+	--color-subtle: #7c847e;
+
+	/* Subtle warm warning / coral for alerts or out-of-stock */
+	--color-berry: #9f3e32;
+	--color-berry-soft: #fbefed;
+
+	/* Typography */
+	--font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+	/* Soft shadows */
+	--shadow-card: 0 1px 2px rgba(28, 33, 30, 0.04), 0 1px 4px rgba(28, 33, 30, 0.03);
+	--shadow-card-hover: 0 6px 20px rgba(28, 33, 30, 0.08), 0 2px 6px rgba(28, 33, 30, 0.04);
+	--shadow-dropdown: 0 12px 32px rgba(28, 33, 30, 0.12), 0 2px 8px rgba(28, 33, 30, 0.06);
+}
+
+@layer base {
+	html {
+		font-family: var(--font-sans);
+		background-color: var(--color-linen);
+		color: var(--color-ink);
+		scroll-behavior: smooth;
+	}
+
+	body {
+		min-height: 100vh;
+		overflow-x: clip;
+	}
+
+	button,
+	[role="button"] {
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-amber-brand);
+		outline-offset: 2px;
+	}
+}
+
+.tabular-nums {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars cleanly for Akakce-style horizontal carousels */
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+.no-scrollbar {
+	-ms-overflow-style: none;
+	scrollbar-width: none;
+}
+
+/* Crisp product card styling */
+.skops-card {
+	background-color: var(--color-surface);
+	border: 1px solid var(--color-hairline);
+	box-shadow: var(--shadow-card);
+	transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.skops-card:hover {
+	border-color: var(--color-hairline-strong);
+	box-shadow: var(--shadow-card-hover);
+}

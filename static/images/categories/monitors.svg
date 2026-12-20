@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <rect width="96" height="96" rx="20" fill="#F6F5F1"/>
+  <!-- Stand base & neck -->
+  <path d="M40 72H56L54 62H42L40 72Z" fill="#D5CFC2"/>
+  <rect x="30" y="71" width="36" height="5" rx="2.5" fill="#1C211E"/>
+  <!-- Monitor frame -->
+  <rect x="13" y="20" width="70" height="45" rx="6" fill="#1C211E"/>
+  <!-- Screen canvas -->
+  <rect x="17" y="24" width="62" height="37" rx="3" fill="#FFFFFF"/>
+  <!-- Calm Baltic display graphic -->
+  <rect x="21" y="28" width="54" height="29" rx="2" fill="#EAF3EF"/>
+  <path d="M21 50L34 38L44 46L56 33L75 50V57H21V50Z" fill="#2D5A4C" fill-opacity="0.22"/>
+  <path d="M21 51L35 39L46 47L58 35L75 50" stroke="#2D5A4C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="31" cy="34" r="4" fill="#B86B1B"/>
+  <!-- Subtle status LED -->
+  <circle cx="48" cy="63" r="1.2" fill="#B86B1B"/>
+</svg>

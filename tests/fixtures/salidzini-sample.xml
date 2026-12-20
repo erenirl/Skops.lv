@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+  <item>
+    <id>SLZ-MON-001</id>
+    <name>Dell UltraSharp 27 U2725QE 27" 4K IPS 120Hz USB-C Monitor</name>
+    <link>https://example-partner.lv/p/dell-u2725qe</link>
+    <price>659.00</price>
+    <image>https://example-partner.lv/img/u2725qe.webp</image>
+    <category_full>Datortehnika &gt; Monitori</category_full>
+    <manufacturer>Dell</manufacturer>
+    <model>U2725QE</model>
+    <mpn>U2725QE</mpn>
+    <ean>5397184820254</ean>
+    <in_stock>4</in_stock>
+    <used>0</used>
+  </item>
+  <item>
+    <id>SLZ-GPU-001</id>
+    <name>ASUS Dual GeForce RTX 3060 OC V2 12GB GDDR6</name>
+    <link>https://example-partner.lv/p/asus-rtx3060-12g</link>
+    <price>289.99</price>
+    <image>https://example-partner.lv/img/rtx3060.webp</image>
+    <category_full>Datoru komponentes &gt; Videokartes</category_full>
+    <manufacturer>ASUS</manufacturer>
+    <mpn>DUAL-RTX3060-O12G-V2</mpn>
+    <ean>4711081322481</ean>
+    <in_stock>2</in_stock>
+    <used>0</used>
+  </item>
+  <item>
+    <id>SLZ-CPU-001</id>
+    <name>AMD Ryzen 7 7800X3D AM5 8-Core 4.2GHz BOX</name>
+    <link>https://example-partner.lv/p/amd-7800x3d</link>
+    <price>399.00</price>
+    <image>https://example-partner.lv/img/7800x3d.webp</image>
+    <category_full>Datoru komponentes &gt; Procesori</category_full>
+    <manufacturer>AMD</manufacturer>
+    <mpn>100-100000910WOF</mpn>
+    <ean>0730143314930</ean>
+    <in_stock>7</in_stock>
+    <used>0</used>
+  </item>
+  <item>
+    <id>SLZ-RAM-001</id>
+    <name>Corsair Vengeance 32GB (2x16GB) DDR5 6000MHz CL30</name>
+    <link>https://example-partner.lv/p/corsair-cmk32gx5m2b6000c30</link>
+    <price>119.50</price>
+    <image>https://example-partner.lv/img/ram.webp</image>
+    <category_full>Datoru komponentes &gt; Operatīvā atmiņa (RAM)</category_full>
+    <manufacturer>Corsair</manufacturer>
+    <mpn>CMK32GX5M2B6000C30</mpn>
+    <ean>0840006659730</ean>
+    <in_stock>10</in_stock>
+    <used>0</used>
+  </item>
+  <item>
+    <id>SLZ-SSD-001</id>
+    <name>Kingston NV3 2TB M.2 2280 PCIe 4.0 NVMe SSD</name>
+    <link>https://example-partner.lv/p/kingston-nv3-2tb</link>
+    <price>275.00</price>
+    <image>https://example-partner.lv/img/nv3-2tb.webp</image>
+    <category_full>Datoru komponentes &gt; SSD diski</category_full>
+    <manufacturer>Kingston</manufacturer>
+    <mpn>SNV3S/2000G</mpn>
+    <ean>0740617344790</ean>
+    <in_stock>12</in_stock>
+    <used>0</used>
+  </item>
+  <item>
+    <id>SLZ-MB-001</id>
+    <name>ASUS PRIME A620M-E-CSM AM5 mATX DDR5</name>
+    <link>https://example-partner.lv/p/asus-a620m-e-csm</link>
+    <price>94.00</price>
+    <image>https://example-partner.lv/img/a620m.webp</image>
+    <category_full>Datoru komponentes &gt; Pamatplates</category_full>
+    <manufacturer>ASUS</manufacturer>
+    <mpn>90MB1F50-M0EAYC</mpn>
+    <ean>4711387166581</ean>
+    <in_stock>5</in_stock>
+    <used>0</used>
+  </item>
+  <item>
+    <id>SLZ-USED-001</id>
+    <name>Used Dell U2725QE 27" Monitor Outlet</name>
+    <link>https://example-partner.lv/p/used-u2725qe</link>
+    <price>420.00</price>
+    <image>https://example-partner.lv/img/u2725qe-used.webp</image>
+    <category_full>Datortehnika &gt; Monitori</category_full>
+    <manufacturer>Dell</manufacturer>
+    <mpn>U2725QE</mpn>
+    <in_stock>1</in_stock>
+    <used>1</used>
+  </item>
+</root>

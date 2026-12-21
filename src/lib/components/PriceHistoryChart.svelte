@@ -362,7 +362,7 @@
 				<Info class="h-4.5 w-4.5" />
 			</div>
 			<div class="text-sm font-bold text-ink">
-				{t(locale, 'product.trackingStartedTitle')}
+				{t(locale, 'product.trackingStartedTitle', { date: trackingStartLabel })}
 			</div>
 			<p class="mt-1 max-w-md text-xs text-muted">
 				{t(locale, 'product.trackingStartedBody', { date: trackingStartLabel })}

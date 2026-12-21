@@ -6,6 +6,8 @@
     <link>https://example-partner.lv/p/dell-u2725qe</link>
     <price>659.00</price>
     <image>https://example-partner.lv/img/u2725qe.webp</image>
+    <additional_image>https://example-partner.lv/img/u2725qe-side.webp</additional_image>
+    <additional_image>https://example-partner.lv/img/u2725qe-back.webp</additional_image>
     <category_full>Datortehnika &gt; Monitori</category_full>
     <manufacturer>Dell</manufacturer>
     <model>U2725QE</model>

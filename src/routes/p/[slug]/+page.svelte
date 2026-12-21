@@ -3,7 +3,15 @@
 	import { page } from '$app/state';
 	import type { PageData } from './$types';
 	import type { HistoryRange } from '$lib/db/queries';
-	import { formatDate, formatPrice, formatPriceShort, formatRelativeTime, t } from '$lib/i18n';
+	import {
+		formatDate,
+		formatDeliveryLabel,
+		formatPrice,
+		formatPriceShort,
+		formatRelativeTime,
+		formatStockLabel,
+		t
+	} from '$lib/i18n';
 	import {
 		ArrowUpRight,
 		Bell,
@@ -20,8 +28,10 @@
 	import PriceHistoryChart from '$lib/components/PriceHistoryChart.svelte';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import ProductCarousel from '$lib/components/ProductCarousel.svelte';
+	import ProductGallery from '$lib/components/ProductGallery.svelte';
+	import StoreLogo from '$lib/components/StoreLogo.svelte';
 	import { getUserState } from '$lib/components/user-state.svelte';
-	import { handleImageError, PLACEHOLDER_IMAGE_DATA_URI } from '$lib/components/ui-helpers';
+	import { PLACEHOLDER_IMAGE_DATA_URI } from '$lib/components/ui-helpers';
 
 	let { data }: { data: PageData } = $props();
 
@@ -30,15 +40,8 @@
 	const product = $derived(detail.product);
 	const userState = getUserState();
 
-	let activeImageIdx = $state(0);
 	let includeShipping = $state(true);
 	let copied = $state(false);
-
-	$effect(() => {
-		// Reset selected thumbnail when navigating between products
-		void product.id;
-		activeImageIdx = 0;
-	});
 
 	const galleryImages = $derived(
 		product.gallery && product.gallery.length > 0
@@ -82,11 +85,52 @@
 			// ignore clipboard errors in restricted contexts
 		}
 	}
+	const productJsonLd = $derived.by(() => {
+		const offerUrls = detail.offers;
+		const lowCents = product.minPriceCents ?? offerUrls[0]?.priceCents ?? null;
+		const highCents =
+			product.maxPriceCents ??
+			(offerUrls.length > 0 ? Math.max(...offerUrls.map((o) => o.priceCents)) : lowCents);
+		const schema: Record<string, unknown> = {
+			'@context': 'https://schema.org',
+			'@type': 'Product',
+			name: product.title,
+			image: galleryImages.filter((u) => u.startsWith('http')),
+			description: product.summary || product.title
+		};
+		if (product.brandName) {
+			schema.brand = { '@type': 'Brand', name: product.brandName };
+		}
+		if (product.mpn) schema.mpn = product.mpn;
+		if (product.gtinEan) schema.gtin13 = product.gtinEan;
+		if (lowCents !== null && offerUrls.length > 0) {
+			schema.offers = {
+				'@type': 'AggregateOffer',
+				priceCurrency: 'EUR',
+				lowPrice: (lowCents / 100).toFixed(2),
+				highPrice: ((highCents ?? lowCents) / 100).toFixed(2),
+				offerCount: offerUrls.length,
+				availability: offerUrls.some((o) => o.inStock)
+					? 'https://schema.org/InStock'
+					: 'https://schema.org/OutOfStock'
+			};
+		}
+		// Strictly omit aggregateRating / review unless verified real reviews exist
+		if (product.reviewCount > 0 && product.rating > 0) {
+			schema.aggregateRating = {
+				'@type': 'AggregateRating',
+				ratingValue: product.rating.toFixed(1),
+				reviewCount: product.reviewCount
+			};
+		}
+		return JSON.stringify(schema).replace(/</g, '\\u003c');
+	});
 </script>
 
 <svelte:head>
-	<title>{product.title} — {t(locale, 'site.name')}</title>
+	<title>{product.title} | {t(locale, 'site.name')}</title>
 	<meta name="description" content={product.summary || t(locale, 'site.description')} />
+	{@html `<script type="application/ld+json">${productJsonLd}</script>`}
 </svelte:head>
 
 <div class="mx-auto max-w-[1280px] px-4 py-4 sm:px-6 sm:py-5">
@@ -107,77 +151,47 @@
 	<!-- Hero 2-Column Product Card (Akakce Screenshot 4) -->
 	<section class="mb-6 rounded-2xl border border-hairline bg-surface p-4 shadow-card sm:p-6">
 		<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-			<!-- Left column: Image gallery + floating action icons -->
-			<div class="lg:col-span-5 flex flex-col">
-				<div class="relative flex aspect-square max-h-[420px] w-full items-center justify-center overflow-hidden rounded-xl border border-hairline bg-white p-6">
-					<!-- Floating vertical action buttons -->
-					<div class="absolute top-3 right-3 z-10 flex flex-col gap-2">
+			<!-- Left column: Compact multi-image gallery + floating action icons -->
+			<div class="lg:col-span-5">
+				<ProductGallery images={galleryImages} alt={product.title}>
+					{#snippet actions()}
 						<button
 							type="button"
 							onclick={() => void userState.toggleFavorite(product.id)}
-							class="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-surface shadow-xs transition-colors {isFav
+							class="flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-surface/95 shadow-xs transition-colors {isFav
 								? 'border-amber-border bg-amber-soft text-amber-brand'
 								: 'text-muted hover:border-amber-border hover:text-amber-brand'}"
 							aria-label={isFav ? t(locale, 'product.removeFavorite') : t(locale, 'product.addFavorite')}
 							title={isFav ? t(locale, 'product.removeFavorite') : t(locale, 'product.addFavorite')}
 						>
-							<Heart class="h-4.5 w-4.5 {isFav ? 'fill-amber-brand' : ''}" />
+							<Heart class="h-4 w-4 {isFav ? 'fill-amber-brand' : ''}" />
 						</button>
 						<button
 							type="button"
 							onclick={() => void copyShareLink()}
-							class="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-surface text-muted shadow-xs transition-colors hover:border-amber-border hover:text-amber-brand"
+							class="flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-surface/95 text-muted shadow-xs transition-colors hover:border-amber-border hover:text-amber-brand"
 							aria-label={copied ? t(locale, 'product.linkCopied') : t(locale, 'product.share')}
 							title={copied ? t(locale, 'product.linkCopied') : t(locale, 'product.share')}
 						>
 							{#if copied}
-								<Check class="h-4.5 w-4.5 text-pine" />
+								<Check class="h-4 w-4 text-pine" />
 							{:else}
-								<Share2 class="h-4.5 w-4.5" />
+								<Share2 class="h-4 w-4" />
 							{/if}
 						</button>
 						<button
 							type="button"
 							onclick={() => userState.openAlertModal(product)}
-							class="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-surface shadow-xs transition-colors {hasAlert
+							class="flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-surface/95 shadow-xs transition-colors {hasAlert
 								? 'border-sage-border bg-sage text-pine'
 								: 'text-muted hover:border-sage-border hover:text-pine'}"
 							aria-label={hasAlert ? t(locale, 'product.alertActive') : t(locale, 'product.setAlert')}
 							title={hasAlert ? t(locale, 'product.alertActive') : t(locale, 'product.setAlert')}
 						>
-							<Bell class="h-4.5 w-4.5 {hasAlert ? 'fill-pine/20' : ''}" />
+							<Bell class="h-4 w-4 {hasAlert ? 'fill-pine/20' : ''}" />
 						</button>
-					</div>
-
-					<img
-						src={galleryImages[activeImageIdx] || PLACEHOLDER_IMAGE_DATA_URI}
-						alt={product.title}
-						onerror={handleImageError}
-						class="h-full w-full object-contain"
-					/>
-				</div>
-
-				<!-- Thumbnail strip -->
-				{#if galleryImages.length > 1}
-					<div class="no-scrollbar mt-3 flex items-center justify-center gap-2 overflow-x-auto">
-						{#each galleryImages as imgUrl, idx}
-							<button
-								type="button"
-								onclick={() => (activeImageIdx = idx)}
-								class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 bg-white p-1 transition-colors {activeImageIdx === idx
-									? 'border-amber-brand'
-									: 'border-hairline hover:border-hairline-strong'}"
-							>
-								<img
-									src={imgUrl}
-									alt="{product.title} {idx + 1}"
-									onerror={handleImageError}
-									class="h-full w-full object-contain"
-								/>
-							</button>
-						{/each}
-					</div>
-				{/if}
+					{/snippet}
+				</ProductGallery>
 			</div>
 
 			<!-- Right column: Brand, Title, Cheapest Offer Highlight, Price History Chart -->
@@ -214,13 +228,11 @@
 						</span>
 					{/if}
 
-					{#if product.rating > 0}
+					{#if product.rating > 0 && product.reviewCount > 0}
 						<span class="inline-flex items-center gap-1 text-xs font-medium text-muted tabular-nums">
 							<Star class="h-3.5 w-3.5 fill-amber-brand text-amber-brand" />
 							<strong class="text-ink">{product.rating.toFixed(1)}</strong>
-							{#if product.reviewCount > 0}
-								<span>({product.reviewCount})</span>
-							{/if}
+							<span>({product.reviewCount})</span>
 						</span>
 					{/if}
 				</div>
@@ -237,10 +249,12 @@
 								<div class="text-3xl font-extrabold tracking-tight text-ink tabular-nums">
 									{formatPrice(includeShipping ? cheapestOffer.totalPriceCents : cheapestOffer.priceCents, locale)}
 								</div>
-								<div class="mt-0.5 flex items-center gap-1.5 text-xs font-semibold {cheapestOffer.shippingCents === 0 ? 'text-pine' : 'text-muted'}">
+								<div class="mt-0.5 flex items-center gap-1.5 text-xs font-semibold {cheapestOffer.shippingCents === 0 || includeShipping ? 'text-pine' : 'text-muted'}">
 									<Truck class="h-3.5 w-3.5" />
 									{#if cheapestOffer.shippingCents === 0}
 										<span>{t(locale, 'badge.freeShipping')}</span>
+									{:else if includeShipping}
+										<span>{t(locale, 'badge.shippingIncluded')}</span>
 									{:else}
 										<span>{t(locale, 'badge.plusShipping', { amount: formatPriceShort(cheapestOffer.shippingCents, locale) })}</span>
 									{/if}
@@ -259,12 +273,12 @@
 						</div>
 
 						<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-amber-border/70 pt-2.5 text-xs text-muted">
-							<span>
-								{t(locale, 'product.store')}:
-								<strong class="font-semibold text-ink">{cheapestOffer.storeName}</strong>
+							<span class="inline-flex items-center gap-1.5">
+								<span>{t(locale, 'product.store')}:</span>
+								<StoreLogo slug={cheapestOffer.storeSlug} name={cheapestOffer.storeName} size="sm" />
 							</span>
 							<span class="font-semibold {cheapestOffer.inStock ? 'text-pine' : 'text-berry'}">
-								{cheapestOffer.inStock ? t(locale, 'badge.inStock') : t(locale, 'badge.outOfStock')}
+								{formatStockLabel(locale, cheapestOffer.stockStatus, cheapestOffer.stockQty)}
 							</span>
 							<span class="text-subtle">
 								{t(locale, 'product.updatedAgo', {
@@ -304,6 +318,7 @@
 						currentPriceCents={product.minPriceCents}
 						liveCount={detail.history.liveCount}
 						syntheticCount={detail.history.syntheticCount}
+						trackedSince={detail.history.trackedSince}
 						{locale}
 						{hasAlert}
 						onRangeChange={handleRangeChange}
@@ -328,7 +343,7 @@
 						rel="nofollow noopener"
 						class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-hairline bg-linen/40 px-3 py-2 text-xs transition-colors hover:border-amber-brand hover:bg-amber-soft"
 					>
-						<span class="font-bold text-ink">{offer.storeName}</span>
+						<StoreLogo slug={offer.storeSlug} name={offer.storeName} size="sm" />
 						<span class="font-extrabold text-ink tabular-nums">
 							{formatPrice(includeShipping ? offer.totalPriceCents : offer.priceCents, locale)}
 						</span>
@@ -389,9 +404,11 @@
 							<div class="text-lg font-extrabold tracking-tight text-ink tabular-nums">
 								{formatPrice(displayPrice, locale)}
 							</div>
-							<div class="text-[11px] font-medium {offer.shippingCents === 0 ? 'text-pine' : 'text-muted'}">
+							<div class="text-[11px] font-medium {offer.shippingCents === 0 || includeShipping ? 'text-pine' : 'text-muted'}">
 								{#if offer.shippingCents === 0}
 									{t(locale, 'badge.freeShipping')}
+								{:else if includeShipping}
+									{t(locale, 'badge.shippingIncluded')}
 								{:else}
 									{t(locale, 'badge.plusShipping', { amount: formatPriceShort(offer.shippingCents, locale) })}
 								{/if}
@@ -408,15 +425,17 @@
 							>
 								{offer.rawTitle}
 							</a>
-							{#if offer.deliveryNote}
-								<div class="mt-0.5 text-[11px] text-subtle">{offer.deliveryNote}</div>
+							{#if formatDeliveryLabel(locale, offer.deliveryMinDays, offer.deliveryMaxDays)}
+								<div class="mt-0.5 text-[11px] text-subtle">
+									{formatDeliveryLabel(locale, offer.deliveryMinDays, offer.deliveryMaxDays)}
+								</div>
 							{/if}
 						</div>
 
 						<!-- Stock & last updated -->
-						<div class="flex shrink-0 flex-row gap-3 text-xs sm:w-[130px] sm:flex-col sm:gap-0.5">
+						<div class="flex shrink-0 flex-row gap-3 text-xs sm:w-[148px] sm:flex-col sm:gap-0.5">
 							<span class="font-semibold {offer.inStock ? 'text-pine' : 'text-berry'}">
-								{offer.stockLabel || (offer.inStock ? t(locale, 'badge.inStock') : t(locale, 'badge.outOfStock'))}
+								{formatStockLabel(locale, offer.stockStatus, offer.stockQty)}
 							</span>
 							<span class="text-[11px] text-subtle">
 								{t(locale, 'product.updatedAgo', {
@@ -425,18 +444,18 @@
 							</span>
 						</div>
 
-						<!-- Store & trust rating -->
+						<!-- Store logo & optional verified trust rating -->
 						<div class="shrink-0 sm:w-[138px]">
-							<div class="text-sm font-extrabold text-ink">{offer.storeName}</div>
-							<div class="flex items-center gap-1 text-[11px] text-muted tabular-nums">
-								<span class="inline-flex items-center gap-0.5 rounded bg-sage px-1.5 py-0.5 font-bold text-pine">
-									<Star class="h-2.5 w-2.5 fill-pine" />
-									{offer.storeRating.toFixed(1)}
-								</span>
-								{#if offer.storeReviewCount > 0}
+							<StoreLogo slug={offer.storeSlug} name={offer.storeName} size="md" />
+							{#if offer.storeReviewCount > 0 && offer.storeRating > 0}
+								<div class="mt-1 flex items-center gap-1 text-[11px] text-muted tabular-nums">
+									<span class="inline-flex items-center gap-0.5 rounded bg-sage px-1.5 py-0.5 font-bold text-pine">
+										<Star class="h-2.5 w-2.5 fill-pine" />
+										{offer.storeRating.toFixed(1)}
+									</span>
 									<span>({offer.storeReviewCount})</span>
-								{/if}
-							</div>
+								</div>
+							{/if}
 						</div>
 
 						<!-- CTA button -->

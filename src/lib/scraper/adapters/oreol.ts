@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio';
 import { politeFetch } from '../robots';
+import { upgradeStoreImageUrl } from '../images';
 import type { CategorySlug, ScrapeOptions, ScrapedOffer, StoreAdapter } from '../types';
 import {
 	cleanText,
@@ -25,8 +26,8 @@ export const oreolAdapter: StoreAdapter = {
 		name: 'OReol.lv',
 		countryCode: 'LV',
 		domain: 'oreol.eu',
-		rating: 4.3,
-		reviewCount: 840,
+		rating: 0,
+		reviewCount: 0,
 		shippingBaseCents: 499,
 		freeShippingThresholdCents: 25000,
 		deliveryNote: '2-5 darba dienas',
@@ -86,7 +87,7 @@ export const oreolAdapter: StoreAdapter = {
 				const previousPriceCents = parsePriceCents(oldPriceText);
 
 				const rawImg = card.find('.image img').first().attr('src');
-				let imageUrl = resolveHttpsUrl(rawImg, BASE_URL);
+				let imageUrl = upgradeStoreImageUrl(resolveHttpsUrl(rawImg, BASE_URL), this.store.slug);
 				if (isPlaceholderImage(imageUrl)) imageUrl = null;
 
 				// Extract trailing parenthesized MPN if present, e.g. "(100-100000457BOX)"

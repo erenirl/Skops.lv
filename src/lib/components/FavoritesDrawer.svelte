@@ -74,6 +74,9 @@
 									<img
 										src={item.product.imageUrl || PLACEHOLDER_IMAGE_DATA_URI}
 										alt={item.product.title}
+										loading="lazy"
+										decoding="async"
+										referrerpolicy="no-referrer"
 										onerror={handleImageError}
 										class="h-full w-full object-contain"
 									/>

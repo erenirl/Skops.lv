@@ -5,10 +5,14 @@ dist/
 data/*.db
 data/*.db-wal
 data/*.db-shm
+data/*.db-journal
 .env
 .env.*
 !.env.example
 *.log
 .DS_Store
 Thumbs.db
+.env.example
+DEPLOY.md
+Plan.md
 

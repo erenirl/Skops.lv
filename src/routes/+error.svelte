@@ -8,6 +8,10 @@
 	const is404 = $derived(page.status === 404);
 </script>
 
+<svelte:head>
+	<title>{is404 ? t(locale, 'error.notFoundTitle') : t(locale, 'error.serverErrorTitle')} | {t(locale, 'site.name')}</title>
+</svelte:head>
+
 <div class="mx-auto flex max-w-[640px] flex-col items-center justify-center px-4 py-20 text-center">
 	<div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-border bg-amber-soft text-amber-brand">
 		<SearchX class="h-7 w-7" />

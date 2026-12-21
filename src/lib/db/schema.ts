@@ -123,7 +123,7 @@ export const canonicalProducts = sqliteTable(
 		priceSpreadCents: integer('price_spread_cents').notNull().default(0),
 		lowest6mCents: integer('lowest_6m_cents'),
 		popularityScore: real('popularity_score').notNull().default(0),
-		rating: real('rating').notNull().default(4.5),
+		rating: real('rating').notNull().default(0),
 		reviewCount: integer('review_count').notNull().default(0),
 		lastDropAt: text('last_drop_at'),
 		updatedAt: text('updated_at').notNull()
@@ -188,11 +188,13 @@ export const stores = sqliteTable(
 			.default('LV')
 			.references(() => countries.code),
 		domain: text('domain').notNull(),
-		rating: real('rating').notNull().default(4.5),
+		rating: real('rating').notNull().default(0),
 		reviewCount: integer('review_count').notNull().default(0),
 		shippingBaseCents: integer('shipping_base_cents').notNull().default(499),
 		freeShippingThresholdCents: integer('free_shipping_threshold_cents'),
 		deliveryNote: text('delivery_note').notNull().default('1-3 work days'),
+		deliveryMinDays: integer('delivery_min_days'),
+		deliveryMaxDays: integer('delivery_max_days'),
 		adapterType: text('adapter_type').notNull().default('html_scrape'), // 'html_scrape' | 'xml_feed' | 'json_api'
 		isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true)
 	},
@@ -222,6 +224,8 @@ export const offers = sqliteTable(
 		currency: text('currency').notNull().default('EUR'),
 		inStock: integer('in_stock', { mode: 'boolean' }).notNull().default(true),
 		stockLabel: text('stock_label').notNull().default('In stock'),
+		stockStatus: text('stock_status').notNull().default('in_stock'), // 'in_stock' | 'available' | 'supplier_stock' | 'out_of_stock'
+		stockQty: text('stock_qty'),
 		condition: text('condition').notNull().default('new'), // 'new' | 'used' | 'refurbished'
 		dataSource: text('data_source').notNull().default('live_scrape'), // 'live_scrape' | 'xml_feed' | 'api'
 		lastScrapedAt: text('last_scraped_at').notNull()
@@ -326,3 +330,30 @@ export const llmExtractionCache = sqliteTable('llm_extraction_cache', {
 	outputTokens: integer('output_tokens').notNull().default(0),
 	createdAt: text('created_at').notNull()
 });
+
+// ---------------------------------------------------------------------------
+// Future-Ready EU Omnibus-Compliant Store Reviews (unpublished by default)
+// ---------------------------------------------------------------------------
+export type ReviewVerificationStatus = 'verified_purchase' | 'verified_click' | 'unverified';
+
+export const storeReviews = sqliteTable(
+	'store_reviews',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		storeId: integer('store_id')
+			.notNull()
+			.references(() => stores.id, { onDelete: 'cascade' }),
+		authorName: text('author_name').notNull(),
+		rating: integer('rating').notNull(),
+		title: text('title').notNull().default(''),
+		body: text('body').notNull().default(''),
+		verificationStatus: text('verification_status')
+			.$type<ReviewVerificationStatus>()
+			.notNull()
+			.default('unverified'),
+		verificationMethod: text('verification_method'),
+		isPublished: integer('is_published', { mode: 'boolean' }).notNull().default(false),
+		createdAt: text('created_at').notNull()
+	},
+	(t) => [index('idx_store_reviews_store').on(t.storeId)]
+);

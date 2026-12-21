@@ -4,6 +4,7 @@
 	import { formatPrice, formatPriceShort, t } from '$lib/i18n';
 	import { Bell, ExternalLink, Heart, Star, TrendingDown } from '@lucide/svelte';
 	import Sparkline from './Sparkline.svelte';
+	import StoreLogo from './StoreLogo.svelte';
 	import { getUserState } from './user-state.svelte';
 	import { handleImageError, PLACEHOLDER_IMAGE_DATA_URI } from './ui-helpers';
 
@@ -42,6 +43,8 @@
 				src={product.imageUrl || PLACEHOLDER_IMAGE_DATA_URI}
 				alt={product.title}
 				loading="lazy"
+				decoding="async"
+				referrerpolicy="no-referrer"
 				onerror={handleImageError}
 				class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
 			/>
@@ -55,7 +58,7 @@
 						{product.brandName}
 					</span>
 				{/if}
-				{#if product.rating > 0}
+				{#if product.rating > 0 && product.reviewCount > 0}
 					<span class="inline-flex items-center gap-0.5 text-[11px] font-medium text-muted tabular-nums">
 						<Star class="h-3 w-3 fill-amber-brand text-amber-brand" />
 						{product.rating.toFixed(1)}
@@ -108,9 +111,10 @@
 								href="/go/{offer.id}"
 								target="_blank"
 								rel="nofollow noopener"
-								class="inline-flex items-center justify-center gap-1 rounded-full border border-hairline-strong bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink transition-colors hover:border-amber-brand hover:bg-amber-soft hover:text-amber-hover"
+								class="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-hairline-strong bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink transition-colors hover:border-amber-brand hover:bg-amber-soft hover:text-amber-hover"
+								title={offer.storeName}
 							>
-								<span class="truncate">{offer.storeName}</span>
+								<StoreLogo slug={offer.storeSlug} name={offer.storeName} size="sm" />
 								<ExternalLink class="h-2.5 w-2.5 shrink-0 text-subtle" />
 							</a>
 						</div>

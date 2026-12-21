@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio';
 import { politeFetch } from '../robots';
+import { upgradeStoreImageUrl } from '../images';
 import type { CategorySlug, ScrapeOptions, ScrapedOffer, StoreAdapter } from '../types';
 import {
 	cleanMpnDisplay,
@@ -22,8 +23,8 @@ export const euronicsAdapter: StoreAdapter = {
 		name: 'Euronics.lv',
 		countryCode: 'LV',
 		domain: 'www.euronics.lv',
-		rating: 4.7,
-		reviewCount: 5120,
+		rating: 0,
+		reviewCount: 0,
 		shippingBaseCents: 399,
 		freeShippingThresholdCents: 5000,
 		deliveryNote: '1-2 darba dienas',
@@ -92,7 +93,7 @@ export const euronicsAdapter: StoreAdapter = {
 				const rawImg =
 					card.find('img.product-card__image').attr('src') ||
 					card.find('img').first().attr('data-src');
-				let imageUrl = resolveHttpsUrl(rawImg, BASE_URL);
+				let imageUrl = upgradeStoreImageUrl(resolveHttpsUrl(rawImg, BASE_URL), this.store.slug);
 				if (isPlaceholderImage(imageUrl)) imageUrl = null;
 
 				const stockLabel =

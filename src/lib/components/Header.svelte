@@ -211,7 +211,7 @@
 <svelte:window onclick={handleWindowClick} onkeydown={handleWindowKeydown} />
 
 <header class="sticky top-0 z-40 border-b border-hairline bg-surface/95 backdrop-blur-md">
-	<div class="relative mx-auto flex h-16 max-w-[1280px] items-center gap-2.5 px-4 sm:gap-3.5 sm:px-6">
+	<div class="relative mx-auto flex h-16 max-w-[1280px] items-center gap-1.5 px-3 sm:gap-3.5 sm:px-6">
 		<!-- Brand Wordmark -->
 		<a
 			href="/"
@@ -353,7 +353,7 @@
 		</div>
 
 		<!-- Search bar with live FTS5 autocomplete -->
-		<div bind:this={searchContainer} class="relative flex-1 max-w-[540px]">
+		<div bind:this={searchContainer} class="relative min-w-0 flex-1 max-w-[540px]">
 			<form onsubmit={submitSearch} class="relative flex items-center">
 				<input
 					type="search"
@@ -410,6 +410,9 @@
 											<img
 												src={item.imageUrl || PLACEHOLDER_IMAGE_DATA_URI}
 												alt={item.title}
+												loading="lazy"
+												decoding="async"
+												referrerpolicy="no-referrer"
 												onerror={handleImageError}
 												class="h-full w-full object-contain"
 											/>
@@ -449,7 +452,7 @@
 		</div>
 
 		<!-- Right cluster: Country badge, 1-click Language switcher, Favorites, Alerts -->
-		<div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+		<div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
 			<!-- Baltic Market Selector (LV active, LT/EE coming soon) -->
 			<div bind:this={countryContainer} class="relative hidden lg:block">
 				<button
@@ -530,11 +533,11 @@
 			<button
 				type="button"
 				onclick={() => userState.openFavoritesDrawer()}
-				class="relative flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-ink transition-colors hover:border-hairline hover:bg-linen"
+				class="relative flex h-8 w-8 items-center justify-center rounded-full border border-transparent text-ink transition-colors hover:border-hairline hover:bg-linen sm:h-9 sm:w-9"
 				aria-label={t(locale, 'nav.favorites')}
 				title={t(locale, 'nav.favorites')}
 			>
-				<Heart class="h-5 w-5" />
+				<Heart class="h-4.5 w-4.5 sm:h-5 sm:w-5" />
 				{#if userState.favoriteIds.length > 0}
 					<span class="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-brand px-1 text-[10px] font-bold text-white tabular-nums">
 						{userState.favoriteIds.length}
@@ -546,11 +549,11 @@
 			<button
 				type="button"
 				onclick={() => userState.openAlertsDrawer()}
-				class="relative flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-ink transition-colors hover:border-hairline hover:bg-linen"
+				class="relative flex h-8 w-8 items-center justify-center rounded-full border border-transparent text-ink transition-colors hover:border-hairline hover:bg-linen sm:h-9 sm:w-9"
 				aria-label={t(locale, 'nav.alerts')}
 				title={t(locale, 'nav.alerts')}
 			>
-				<Bell class="h-5 w-5" />
+				<Bell class="h-4.5 w-4.5 sm:h-5 sm:w-5" />
 				{#if userState.alerts.length > 0}
 					<span class="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-pine px-1 text-[10px] font-bold text-white tabular-nums">
 						{userState.alerts.length}

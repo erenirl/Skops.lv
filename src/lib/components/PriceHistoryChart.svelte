@@ -13,6 +13,7 @@
 		currentPriceCents = null,
 		liveCount = 0,
 		syntheticCount = 0,
+		trackedSince = null,
 		locale = 'lv' as Locale,
 		hasAlert = false,
 		onRangeChange,
@@ -26,6 +27,7 @@
 		currentPriceCents: number | null;
 		liveCount: number;
 		syntheticCount: number;
+		trackedSince?: string | null;
 		locale: Locale;
 		hasAlert?: boolean;
 		onRangeChange: (next: HistoryRange) => void;
@@ -55,8 +57,14 @@
 	// Dynamic 1:1 responsive viewBox width (zero letterboxing on desktop or mobile)
 	const W = $derived(Math.max(260, Math.round(containerWidth || 540)));
 
+	const realPointsCount = $derived(points.filter((p) => !p.isSynthetic).length);
+	const hasEnoughHistory = $derived(realPointsCount >= 2 && points.length >= 2);
+	const trackingStartLabel = $derived(
+		formatDate(trackedSince || points[0]?.recordedAt || new Date().toISOString(), locale)
+	);
+
 	const chart = $derived.by(() => {
-		if (!points || points.length === 0) return null;
+		if (!hasEnoughHistory) return null;
 
 		const allMins = points.map((p) => p.minPriceCents);
 		const rawMin = Math.min(...allMins);
@@ -190,7 +198,7 @@
 	<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 		<div class="flex items-center gap-2">
 			<h3 class="text-sm font-bold text-ink">{t(locale, 'product.priceHistoryHeading')}</h3>
-			{#if syntheticCount > 0}
+			{#if syntheticCount > 0 && hasEnoughHistory}
 				<span
 					class="inline-flex items-center gap-1 rounded-full border border-amber-border bg-amber-soft px-2 py-0.5 text-[10px] font-medium text-amber-hover"
 					title={t(locale, 'product.historyDisclaimer')}
@@ -200,19 +208,21 @@
 				</span>
 			{/if}
 		</div>
-		<div class="inline-flex items-center rounded-lg border border-hairline bg-surface p-0.5">
-			{#each RANGES as r}
-				<button
-					type="button"
-					onclick={() => onRangeChange(r.id)}
-					class="rounded-md px-2.5 py-1 text-xs font-semibold transition-colors {range === r.id
-						? 'bg-amber-brand text-white shadow-xs'
-						: 'text-muted hover:bg-linen hover:text-ink'}"
-				>
-					{t(locale, r.labelKey)}
-				</button>
-			{/each}
-		</div>
+		{#if hasEnoughHistory}
+			<div class="inline-flex items-center rounded-lg border border-hairline bg-surface p-0.5">
+				{#each RANGES as r}
+					<button
+						type="button"
+						onclick={() => onRangeChange(r.id)}
+						class="rounded-md px-2.5 py-1 text-xs font-semibold transition-colors {range === r.id
+							? 'bg-amber-brand text-white shadow-xs'
+							: 'text-muted hover:bg-linen hover:text-ink'}"
+					>
+						{t(locale, r.labelKey)}
+					</button>
+				{/each}
+			</div>
+		{/if}
 	</div>
 
 	<!-- Chart area -->
@@ -347,21 +357,29 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="flex h-36 items-center justify-center rounded-lg border border-dashed border-hairline text-xs text-muted">
-			{t(locale, 'common.unknown')}
+		<div class="flex flex-col items-center justify-center rounded-lg border border-dashed border-hairline-strong bg-surface/60 px-4 py-6 text-center">
+			<div class="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-sage text-pine">
+				<Info class="h-4.5 w-4.5" />
+			</div>
+			<div class="text-sm font-bold text-ink">
+				{t(locale, 'product.trackingStartedTitle')}
+			</div>
+			<p class="mt-1 max-w-md text-xs text-muted">
+				{t(locale, 'product.trackingStartedBody', { date: trackingStartLabel })}
+			</p>
 		</div>
 	{/if}
 
 	<!-- Stats strip + Alert button -->
 	<div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
 		<div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
-			{#if minCents !== null}
+			{#if hasEnoughHistory && minCents !== null}
 				<div>
 					<span class="text-muted">{t(locale, 'product.historyMin')}: </span>
 					<strong class="font-bold text-pine tabular-nums">{formatPrice(minCents, locale)}</strong>
 				</div>
 			{/if}
-			{#if avgCents !== null}
+			{#if hasEnoughHistory && avgCents !== null}
 				<div>
 					<span class="text-muted">{t(locale, 'product.historyAvg')}: </span>
 					<strong class="font-semibold text-ink tabular-nums">{formatPrice(avgCents, locale)}</strong>
@@ -373,7 +391,7 @@
 					<strong class="font-semibold text-ink tabular-nums">{formatPrice(currentPriceCents, locale)}</strong>
 				</div>
 			{/if}
-			{#if liveCount > 0}
+			{#if hasEnoughHistory && liveCount > 0}
 				<div class="text-[11px] text-subtle">
 					{t(locale, 'product.historyLivePoints')}: <span class="tabular-nums font-medium text-pine">{liveCount}</span>
 				</div>

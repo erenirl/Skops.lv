@@ -1,4 +1,5 @@
 import type { LayoutServerLoad } from './$types';
+import { getSiteUrl } from '$lib/config/site';
 import { getAlerts, getCategories, getCountries, getFavorites } from '$lib/db/queries';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
@@ -12,6 +13,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 	return {
 		locale: locals.locale,
 		country: locals.country,
+		siteUrl: getSiteUrl(),
 		countries,
 		categories,
 		favoriteIds: favorites.map((f) => f.productId),

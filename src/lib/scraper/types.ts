@@ -22,6 +22,8 @@ export interface ScrapedOffer {
 	rawTitle: string;
 	url: string;
 	imageUrl: string | null;
+	/** Optional additional product gallery image URLs (e.g. from XML `<additional_image>` tags). */
+	additionalImageUrls?: string[];
 	priceCents: number;
 	currency: string;
 	inStock: boolean;

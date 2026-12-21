@@ -121,5 +121,44 @@ export function formatRelativeTime(iso: string | Date | null | undefined, locale
 	return rtf.format(Math.round(diffDays / 365), 'year');
 }
 
+export type StockStatusKey = 'in_stock' | 'available' | 'supplier_stock' | 'out_of_stock';
+
+export function formatStockLabel(
+	locale: Locale,
+	status: StockStatusKey | string | null | undefined,
+	qty?: string | null
+): string {
+	switch (status) {
+		case 'supplier_stock':
+			return qty && qty.trim()
+				? t(locale, 'stock.supplierStockQty', { qty: qty.trim() })
+				: t(locale, 'stock.supplierStock');
+		case 'available':
+			return t(locale, 'stock.available');
+		case 'out_of_stock':
+			return t(locale, 'stock.outOfStock');
+		case 'in_stock':
+		default:
+			return t(locale, 'stock.inStock');
+	}
+}
+
+export function formatDeliveryLabel(
+	locale: Locale,
+	minDays: number | null | undefined,
+	maxDays: number | null | undefined
+): string {
+	const hasMin = typeof minDays === 'number' && Number.isFinite(minDays) && minDays > 0;
+	const hasMax = typeof maxDays === 'number' && Number.isFinite(maxDays) && maxDays > 0;
+	if (!hasMin && !hasMax) return '';
+	if (hasMin && hasMax && minDays !== maxDays) {
+		const lo = Math.min(minDays, maxDays);
+		const hi = Math.max(minDays, maxDays);
+		return t(locale, 'delivery.workDaysRange', { min: lo, max: hi });
+	}
+	const single = hasMin ? minDays! : maxDays!;
+	return t(locale, 'delivery.workDaysSingle', { days: single });
+}
+
 export { DEFAULT_LOCALE, LOCALES, SUPPORTED_LOCALES, isValidLocale, resolveLocale };
 export type { Locale, LocaleMeta };

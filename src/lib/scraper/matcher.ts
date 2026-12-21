@@ -1,10 +1,11 @@
+import { rankProductImages, upgradeStoreImageUrl } from './images';
 import type {
 	CategorySlug,
 	NormalizedAttributeValue,
 	NormalizedSpec,
 	ScrapedOffer
 } from './types';
-import { isPlaceholderImage, normalizeMpn, slugify } from './utils';
+import { normalizeMpn, slugify } from './utils';
 
 export interface MatchedOffer {
 	offer: ScrapedOffer;
@@ -112,13 +113,19 @@ function isPricePlausibleMatch(group: CanonicalGroup, priceCents: number): boole
  */
 function titleQualityScore(title: string): number {
 	let s = 0;
-	if (title.includes('...')) s -= 5;
+	if (title.includes('...')) s -= 8;
 	// Detect unclosed parenthesis from M79 truncation like "68,6 cm (2 (210-BRDL)"
 	const opens = (title.match(/\(/g) || []).length;
 	const closes = (title.match(/\)/g) || []).length;
-	if (opens !== closes) s -= 4;
-	if (/\(\d{1,2}\s+\(/.test(title)) s -= 4;
-	if (title.length >= 20 && title.length <= 95) s += 2;
+	if (opens !== closes) s -= 8;
+	if (/\(\d{1,2}\s+\(/.test(title)) s -= 6;
+	// Penalize M79 ~47-48 char mid-word cutoff right before parenthesized MPN
+	const withoutMpn = title.replace(/\s*\([A-Z0-9\-/.]{4,28}\)\s*$/i, '').trim();
+	if (withoutMpn.length >= 44 && withoutMpn.length <= 50 && /\b[a-z]{1,2}$/.test(withoutMpn)) {
+		s -= 6;
+	}
+	if (/[-,/:;]\s*$/.test(withoutMpn)) s -= 4;
+	if (withoutMpn.length >= 18 && withoutMpn.length <= 95 && opens === closes) s += 3;
 	return s;
 }
 
@@ -154,16 +161,6 @@ export function matchOffersToCanonical(
 		byCatBrand.set(cbKey, list);
 	};
 
-	const imageHostPriority = (url: string | null): number => {
-		if (!url || isPlaceholderImage(url)) return 0;
-		if (url.includes('cdn.tet.lv')) return 4;
-		if (url.includes('euronics.lv')) return 4;
-		if (url.includes('4shop.lv')) return 3;
-		if (url.includes('pictures.m79.lv/img/products/original/')) return 2;
-		if (url.includes('oreol.eu')) return 2;
-		return 1;
-	};
-
 	const mergeInto = (group: CanonicalGroup, offer: ScrapedOffer, spec: NormalizedSpec, method: MatchedOffer['matchMethod']) => {
 		group.offers.push({ offer, spec, matchMethod: method });
 		if (!group.mpn && spec.mpn) group.mpn = spec.mpn;
@@ -179,20 +176,17 @@ export function matchOffersToCanonical(
 			group.canonicalName = spec.cleanTitle;
 		}
 
-		// Collect gallery images (non-placeholder only) and prefer higher-reliability CDN hosts as primary image
-		if (offer.imageUrl && !isPlaceholderImage(offer.imageUrl)) {
-			const newPrio = imageHostPriority(offer.imageUrl);
-			const curPrio = imageHostPriority(group.imageUrl);
-			if (!group.imageUrl || newPrio > curPrio) {
-				group.imageUrl = offer.imageUrl;
-			}
-			if (!group.gallery.includes(offer.imageUrl) && group.gallery.length < 5) {
-				if (newPrio > curPrio) {
-					group.gallery.unshift(offer.imageUrl);
-				} else {
-					group.gallery.push(offer.imageUrl);
-				}
-			}
+		// Collect & upgrade all distinct valid HTTPS gallery images across matched stores
+		const candidates: Array<string | null | undefined> = [
+			...group.gallery,
+			group.imageUrl,
+			upgradeStoreImageUrl(offer.imageUrl, offer.storeSlug),
+			...(offer.additionalImageUrls ?? []).map((u) => upgradeStoreImageUrl(u, offer.storeSlug))
+		];
+		const ranked = rankProductImages(candidates);
+		if (ranked.length > 0) {
+			group.imageUrl = ranked[0];
+			group.gallery = ranked;
 		}
 
 		// Backfill missing attributes from competing store listings, and prefer decimal screen_size_in over rounded integer
@@ -320,7 +314,11 @@ export function matchOffersToCanonical(
 			}
 			usedSlugs.add(uniqueSlug);
 
-			const img = offer.imageUrl && !isPlaceholderImage(offer.imageUrl) ? offer.imageUrl : null;
+			const initGallery = rankProductImages([
+				upgradeStoreImageUrl(offer.imageUrl, offer.storeSlug),
+				...(offer.additionalImageUrls ?? []).map((u) => upgradeStoreImageUrl(u, offer.storeSlug))
+			]);
+			const img = initGallery[0] ?? null;
 			const newGroup: CanonicalGroup = {
 				slug: uniqueSlug,
 				categorySlug: offer.categorySlug,
@@ -329,7 +327,7 @@ export function matchOffersToCanonical(
 				gtinEan: offer.gtinEan ?? null,
 				canonicalName: spec.cleanTitle,
 				imageUrl: img,
-				gallery: img ? [img] : [],
+				gallery: initGallery,
 				attributes: [...spec.attributes],
 				offers: [{ offer, spec, matchMethod: 'new' }]
 			};

@@ -17,11 +17,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const body = (await request.json()) as {
 			productId?: unknown;
 			targetPriceCents?: unknown;
-			email?: unknown;
 		};
 		const productId = Number(body?.productId);
 		const targetPriceCents = Number(body?.targetPriceCents);
-		const email = typeof body?.email === 'string' ? body.email.trim() : null;
 
 		if (!Number.isInteger(productId) || productId <= 0) {
 			return json({ ok: false, error: 'invalid_product_id' }, { status: 400 });
@@ -29,11 +27,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		if (!Number.isFinite(targetPriceCents) || targetPriceCents <= 0) {
 			return json({ ok: false, error: 'invalid_target_price' }, { status: 400 });
 		}
-		if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-			return json({ ok: false, error: 'invalid_email' }, { status: 400 });
-		}
 
-		const created = await createAlert(locals.sessionId, productId, Math.round(targetPriceCents), email);
+		// Data minimization (GDPR MVP): never collect or store visitor email addresses
+		const created = await createAlert(locals.sessionId, productId, Math.round(targetPriceCents), null);
 		const items = await getAlerts(locals.sessionId, locals.locale, locals.country);
 		return json({ ok: true, alert: created, items, count: items.length });
 	} catch (err) {

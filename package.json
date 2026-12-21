@@ -3,9 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "start": "node build",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "scrape": "tsx scripts/scrape.ts",
@@ -15,6 +19,7 @@
     "db:seed": "tsx src/lib/db/seed-meta.ts"
   },
   "dependencies": {
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@libsql/client": "^0.15.0",
     "@lucide/svelte": "^1.94.0",
     "cheerio": "^1.0.0",

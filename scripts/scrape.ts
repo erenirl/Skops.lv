@@ -4,7 +4,8 @@ import {
 	db,
 	ensureDbInitialized,
 	rebuildSearchIndex,
-	recalculateProductAggregates
+	recalculateProductAggregates,
+	recordDailyMarketPriceSnapshots
 } from '../src/lib/db/index';
 import {
 	attributeDefinitions,
@@ -21,6 +22,7 @@ import { SKIPPED_STORES, STORE_ADAPTERS } from '../src/lib/scraper/adapters/inde
 import { buildProductHistoryPoints } from '../src/lib/scraper/history-backfill';
 import { matchOffersToCanonical, type CanonicalGroup } from '../src/lib/scraper/matcher';
 import { extractNormalizedSpec, isRelevantCategoryOffer } from '../src/lib/scraper/spec-extractor';
+import { parseDeliveryDays, parseStockStatus } from '../src/lib/scraper/stock-delivery';
 import { ALL_CATEGORIES, type CategorySlug, type ScrapedOffer } from '../src/lib/scraper/types';
 import { slugify } from '../src/lib/scraper/utils';
 
@@ -182,6 +184,7 @@ async function main() {
 	const storeMetaBySlug = new Map<string, (typeof STORE_ADAPTERS)[number]['store']>();
 	for (const adapter of activeAdapters) {
 		const s = adapter.store;
+		const { minDays, maxDays } = parseDeliveryDays(s.deliveryNote);
 		storeMetaBySlug.set(s.slug, s);
 		await db
 			.insert(stores)
@@ -195,6 +198,8 @@ async function main() {
 				shippingBaseCents: s.shippingBaseCents,
 				freeShippingThresholdCents: s.freeShippingThresholdCents,
 				deliveryNote: s.deliveryNote,
+				deliveryMinDays: minDays,
+				deliveryMaxDays: maxDays,
 				adapterType: s.adapterType,
 				isActive: true
 			})
@@ -208,6 +213,8 @@ async function main() {
 					shippingBaseCents: s.shippingBaseCents,
 					freeShippingThresholdCents: s.freeShippingThresholdCents,
 					deliveryNote: s.deliveryNote,
+					deliveryMinDays: minDays,
+					deliveryMaxDays: maxDays,
 					adapterType: s.adapterType,
 					isActive: true
 				}
@@ -310,20 +317,16 @@ async function main() {
 		const minPriceCents = Math.min(...prices);
 		const maxPriceCents = Math.max(...prices);
 		const avgPriceCents = Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
-		const distinctStores = new Set(group.offers.map((o) => o.offer.storeSlug)).size;
 		const hasStoreDiscount = group.offers.some(
 			(o) => o.offer.previousPriceCents && o.offer.previousPriceCents > o.offer.priceCents
 		);
 
-		// Stable pseudo-rating & review count derived from slug hash so UI stays consistent
-		let hash = 0;
-		for (let i = 0; i < group.slug.length; i++) {
-			hash = (hash * 31 + group.slug.charCodeAt(i)) >>> 0;
-		}
-		const rating = Math.round((4.1 + (hash % 9) * 0.1) * 10) / 10;
-		const reviewCount = 8 + (hash % 180) + distinctStores * 14;
+		// Never fabricate ratings or review counts — real verified reviews only via `store_reviews`.
+		const rating = 0;
+		const reviewCount = 0;
 
-		// Upsert canonical_products
+		// Merge into existing canonical row by slug OR matched offer's product_id?
+		// Keep slugs matching cleanly; rankProductImages ensures highest-res CDN image wins primary.
 		await db
 			.insert(canonicalProducts)
 			.values({
@@ -353,6 +356,8 @@ async function main() {
 					canonicalName: group.canonicalName,
 					imageUrl: group.imageUrl,
 					galleryJson: JSON.stringify(group.gallery),
+					rating: 0,
+					reviewCount: 0,
 					updatedAt: nowIso
 				}
 			});
@@ -421,6 +426,7 @@ async function main() {
 				storeMeta.shippingBaseCents,
 				storeMeta.freeShippingThresholdCents
 			);
+			const { stockStatus, stockQty } = parseStockStatus(o.stockLabel, o.inStock);
 
 			await db
 				.insert(offers)
@@ -437,6 +443,8 @@ async function main() {
 					currency: o.currency,
 					inStock: o.inStock,
 					stockLabel: o.stockLabel,
+					stockStatus,
+					stockQty,
 					condition: 'new',
 					dataSource: o.dataSource ?? 'live_scrape',
 					lastScrapedAt: nowIso
@@ -451,49 +459,45 @@ async function main() {
 						totalPriceCents: o.priceCents + shippingCents,
 						inStock: o.inStock,
 						stockLabel: o.stockLabel,
+						stockStatus,
+						stockQty,
 						lastScrapedAt: nowIso
 					}
 				});
 		}
 
-		// Upsert 6-month history: synthetic backfill never overwrites real rows; today is ALWAYS real (is_synthetic=0)
-		const histPoints = buildProductHistoryPoints({
-			productId,
-			countryCode: 'LV',
-			currentMinCents: minPriceCents,
-			currentAvgCents: avgPriceCents,
-			offerCount: group.offers.length,
-			hasStoreDiscount
-		});
-
-		const histStmts = histPoints.map((pt) =>
-			pt.isSynthetic
-				? {
+		// Optional synthetic backfill ONLY when explicitly opted in via ENABLE_SYNTHETIC_HISTORY='true'
+		if (process.env.ENABLE_SYNTHETIC_HISTORY === 'true') {
+			const synPoints = buildProductHistoryPoints({
+				productId,
+				countryCode: 'LV',
+				currentMinCents: minPriceCents,
+				currentAvgCents: avgPriceCents,
+				offerCount: group.offers.length,
+				hasStoreDiscount
+			}).filter((pt) => pt.isSynthetic);
+			if (synPoints.length > 0) {
+				await client.batch(
+					synPoints.map((pt) => ({
 						sql: `INSERT OR IGNORE INTO price_history (product_id, country_code, recorded_at, min_price_cents, avg_price_cents, offer_count, is_synthetic)
 							  VALUES (?, ?, ?, ?, ?, ?, 1);`,
 						args: [pt.productId, pt.countryCode, pt.recordedAt, pt.minPriceCents, pt.avgPriceCents, pt.offerCount]
-					}
-				: {
-						sql: `INSERT INTO price_history (product_id, country_code, recorded_at, min_price_cents, avg_price_cents, offer_count, is_synthetic)
-							  VALUES (?, ?, ?, ?, ?, ?, 0)
-							  ON CONFLICT(product_id, country_code, recorded_at) DO UPDATE SET
-								min_price_cents = excluded.min_price_cents,
-								avg_price_cents = excluded.avg_price_cents,
-								offer_count = excluded.offer_count,
-								is_synthetic = 0;`,
-						args: [pt.productId, pt.countryCode, pt.recordedAt, pt.minPriceCents, pt.avgPriceCents, pt.offerCount]
-					}
-		);
-		await client.batch(histStmts, 'write');
+					})),
+					'write'
+				);
+			}
+		}
 	}
 
-	// 7. Recompute aggregates & rebuild FTS5 index
+	// 7. Record today's real market-wide daily lowest-price snapshots ONCE across ALL active offers
+	// (prevents partial scrapes or higher-priced store updates from spiking price_history!)
+	const snapshotCount = await recordDailyMarketPriceSnapshots('LV');
 	const aggCount = await recalculateProductAggregates('LV');
 	const ftsCount = await rebuildSearchIndex();
 
 	// 8. Print verification report from SQLite
 	console.log(`\n=== Ingestion Complete in ${((Date.now() - startedAt) / 1000).toFixed(1)}s ===`);
-	console.log(`Aggregates updated: ${aggCount} | FTS5 indexed: ${ftsCount}`);
+	console.log(`Daily snapshots: ${snapshotCount} | Aggregates updated: ${aggCount} | FTS5 indexed: ${ftsCount}`);
 
 	const catStats = await client.execute(`
 		SELECT c.slug, COUNT(p.id) AS products,

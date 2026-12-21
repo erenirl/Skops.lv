@@ -87,6 +87,14 @@ export function parseSalidziniXml(xml: string, options: SalidziniParseOptions): 
 		let imageUrl = resolveHttpsUrl(rawImage, base);
 		if (isPlaceholderImage(imageUrl)) imageUrl = null;
 
+		const additionalImageUrls: string[] = [];
+		node.find('additional_image').each((__, imgEl) => {
+			const extra = resolveHttpsUrl(cleanText($(imgEl).text()), base);
+			if (extra && !isPlaceholderImage(extra) && extra !== imageUrl && !additionalImageUrls.includes(extra)) {
+				additionalImageUrls.push(extra);
+			}
+		});
+
 		const inStock =
 			inStockRaw === '' ||
 			inStockRaw === '1' ||
@@ -111,6 +119,7 @@ export function parseSalidziniXml(xml: string, options: SalidziniParseOptions): 
 			rawTitle,
 			url,
 			imageUrl,
+			...(additionalImageUrls.length > 0 ? { additionalImageUrls } : {}),
 			priceCents,
 			currency: 'EUR',
 			inStock,

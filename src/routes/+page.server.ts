@@ -16,6 +16,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 				countries: [],
 				categories: [],
 				discounts: [],
+				discountsFallbackToSavings: false,
+				multiStoreSavings: [],
 				spreads: [],
 				lowest6m: [],
 				popular: [],

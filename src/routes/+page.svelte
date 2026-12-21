@@ -86,8 +86,8 @@
 			<p class="mx-auto mt-2 max-w-md text-sm text-muted">{t(locale, 'home.emptyCatalogBody')}</p>
 		</section>
 	{:else}
-		<!-- Section 1: Last Spotted Discounts -->
-		{#if home.discounts.length > 0}
+		<!-- Section 1: Real Price Drops OR Best Multi-Store Savings Fallback -->
+		{#if !home.discountsFallbackToSavings && home.discounts.length > 0}
 			<section class="mb-9">
 				<div class="mb-3 flex items-end justify-between gap-4">
 					<div>
@@ -113,10 +113,36 @@
 					{/each}
 				</ProductCarousel>
 			</section>
+		{:else if home.multiStoreSavings.length > 0}
+			<section class="mb-9">
+				<div class="mb-3 flex items-end justify-between gap-4">
+					<div>
+						<h2 class="text-[18px] font-extrabold tracking-tight text-ink sm:text-[20px]">
+							{t(locale, 'home.sectionMultiStoreSavings')}
+						</h2>
+						<p class="mt-0.5 text-xs text-muted">{t(locale, 'home.sectionMultiStoreSavingsSub')}</p>
+					</div>
+					<a
+						href="/c/pc-parts?sort=spread_desc"
+						class="inline-flex shrink-0 items-center gap-1 rounded-full border border-hairline bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-amber-brand hover:bg-amber-soft hover:text-amber-hover"
+					>
+						<span>{t(locale, 'home.viewAll')}</span>
+						<ArrowRight class="h-3.5 w-3.5" />
+					</a>
+				</div>
+
+				<ProductCarousel {locale} ariaLabel={t(locale, 'home.sectionMultiStoreSavings')}>
+					{#each home.multiStoreSavings as product (product.id)}
+						<div class="w-[202px] shrink-0 sm:w-[214px]">
+							<ProductCard {product} {locale} badgeMode="spread" />
+						</div>
+					{/each}
+				</ProductCarousel>
+			</section>
 		{/if}
 
 		<!-- Section 2: Prices That Make a Difference -->
-		{#if home.spreads.length > 0}
+		{#if !home.discountsFallbackToSavings && home.spreads.length > 0}
 			<section class="mb-9">
 				<div class="mb-3 flex items-end justify-between gap-4">
 					<div>

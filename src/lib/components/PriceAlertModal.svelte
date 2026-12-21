@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Locale } from '$lib/i18n/locales';
 	import { formatPrice, t } from '$lib/i18n';
-	import { Bell, CheckCircle2, X } from '@lucide/svelte';
+	import { Bell, CheckCircle2, Info, X } from '@lucide/svelte';
 	import { getUserState } from './user-state.svelte';
 	import { handleImageError, PLACEHOLDER_IMAGE_DATA_URI } from './ui-helpers';
 
@@ -9,7 +9,6 @@
 	const userState = getUserState();
 
 	let targetInput = $state('');
-	let emailInput = $state('');
 	let errorMsg = $state('');
 	let saving = $state(false);
 	let saved = $state(false);
@@ -20,15 +19,12 @@
 			const existing = userState.getAlertForProduct(target.id);
 			if (existing) {
 				targetInput = (existing.targetPriceCents / 100).toFixed(2);
-				emailInput = existing.email ?? '';
 			} else if (target.minPriceCents) {
 				// Suggest ~5% below current lowest price
 				const suggested = Math.max(1, Math.round((target.minPriceCents * 0.95) / 100));
 				targetInput = String(suggested);
-				emailInput = '';
 			} else {
 				targetInput = '';
-				emailInput = '';
 			}
 			errorMsg = '';
 			saved = false;
@@ -40,7 +36,7 @@
 		const target = userState.alertModalTarget;
 		if (!target) return;
 
-		const parsed = Number(targetInput.replace(',', '.'));
+		const parsed = Number(String(targetInput ?? '').replace(',', '.'));
 		if (!Number.isFinite(parsed) || parsed <= 0) {
 			errorMsg = t(locale, 'alert.errorInvalidPrice');
 			return;
@@ -48,7 +44,7 @@
 
 		saving = true;
 		errorMsg = '';
-		const res = await userState.saveAlert(target.id, Math.round(parsed * 100), emailInput.trim());
+		const res = await userState.saveAlert(target.id, Math.round(parsed * 100), '');
 		saving = false;
 
 		if (res.ok) {
@@ -102,6 +98,9 @@
 					<img
 						src={prod.imageUrl || PLACEHOLDER_IMAGE_DATA_URI}
 						alt={prod.title}
+						loading="lazy"
+						decoding="async"
+						referrerpolicy="no-referrer"
 						onerror={handleImageError}
 						class="h-full w-full object-contain"
 					/>
@@ -142,18 +141,9 @@
 						<p class="mt-1 text-[11px] text-subtle">{t(locale, 'alert.targetPriceHint')}</p>
 					</div>
 
-					<div>
-						<label for="alert-email" class="mb-1 block text-xs font-semibold text-ink">
-							{t(locale, 'alert.emailLabel')}
-						</label>
-						<input
-							id="alert-email"
-							type="email"
-							bind:value={emailInput}
-							placeholder={t(locale, 'alert.emailPlaceholder')}
-							class="h-10 w-full rounded-lg border border-hairline bg-surface px-3 text-sm text-ink placeholder:text-subtle focus:border-amber-brand focus:outline-none"
-						/>
-						<p class="mt-1 text-[11px] text-subtle">{t(locale, 'alert.emailHint')}</p>
+					<div class="flex items-start gap-2 rounded-xl border border-sage-border bg-sage/60 px-3 py-2.5 text-[11px] leading-relaxed text-ink-secondary">
+						<Info class="mt-0.5 h-3.5 w-3.5 shrink-0 text-pine" />
+						<span>{t(locale, 'alert.watchlistNote')}</span>
 					</div>
 
 					{#if errorMsg}

@@ -5,20 +5,44 @@ import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import * as schema from './schema';
 import { foldDiacritics, normalizeAttrValue, normalizeSearchText } from '../search/normalize';
 
-const RAW_DB_URL = process.env.DATABASE_URL ?? 'file:./data/skops.db';
+function resolveDbConfig(): { url: string; resolvedPath: string } {
+	const envPath = process.env.DATABASE_PATH?.trim();
+	if (envPath) {
+		if (envPath === ':memory:') {
+			return { url: ':memory:', resolvedPath: ':memory:' };
+		}
+		const absPath = resolve(process.cwd(), envPath);
+		mkdirSync(dirname(absPath), { recursive: true });
+		return {
+			url: `file:${absPath.replace(/\\/g, '/')}`,
+			resolvedPath: absPath
+		};
+	}
 
-function ensureDbDirectory(url: string) {
-	if (!url.startsWith('file:')) return;
-	const filePath = url.slice('file:'.length);
-	if (!filePath || filePath === ':memory:') return;
-	const absPath = resolve(process.cwd(), filePath);
+	const envUrl = process.env.DATABASE_URL?.trim();
+	const rawUrl = envUrl || 'file:./data/skops.db';
+	if (!rawUrl.startsWith('file:')) {
+		return { url: rawUrl, resolvedPath: rawUrl };
+	}
+
+	const filePart = rawUrl.slice('file:'.length);
+	if (!filePart || filePart === ':memory:') {
+		return { url: rawUrl, resolvedPath: ':memory:' };
+	}
+
+	const absPath = resolve(process.cwd(), filePart);
 	mkdirSync(dirname(absPath), { recursive: true });
+	return { url: rawUrl, resolvedPath: absPath };
 }
 
-ensureDbDirectory(RAW_DB_URL);
+const DB_CONFIG = resolveDbConfig();
+
+export function getResolvedDbPath(): string {
+	return DB_CONFIG.resolvedPath;
+}
 
 export const client: Client = createClient({
-	url: RAW_DB_URL
+	url: DB_CONFIG.url
 });
 
 export const db: LibSQLDatabase<typeof schema> = drizzle(client, { schema });
@@ -100,7 +124,7 @@ const SCHEMA_STATEMENTS = [
 		price_spread_cents INTEGER NOT NULL DEFAULT 0,
 		lowest_6m_cents INTEGER,
 		popularity_score REAL NOT NULL DEFAULT 0,
-		rating REAL NOT NULL DEFAULT 4.5,
+		rating REAL NOT NULL DEFAULT 0,
 		review_count INTEGER NOT NULL DEFAULT 0,
 		last_drop_at TEXT,
 		updated_at TEXT NOT NULL,
@@ -142,11 +166,13 @@ const SCHEMA_STATEMENTS = [
 		name TEXT NOT NULL,
 		country_code TEXT NOT NULL DEFAULT 'LV',
 		domain TEXT NOT NULL,
-		rating REAL NOT NULL DEFAULT 4.5,
+		rating REAL NOT NULL DEFAULT 0,
 		review_count INTEGER NOT NULL DEFAULT 0,
 		shipping_base_cents INTEGER NOT NULL DEFAULT 499,
 		free_shipping_threshold_cents INTEGER,
 		delivery_note TEXT NOT NULL DEFAULT '1-3 work days',
+		delivery_min_days INTEGER,
+		delivery_max_days INTEGER,
 		adapter_type TEXT NOT NULL DEFAULT 'html_scrape',
 		is_active INTEGER NOT NULL DEFAULT 1,
 		FOREIGN KEY (country_code) REFERENCES countries(code)
@@ -166,6 +192,8 @@ const SCHEMA_STATEMENTS = [
 		currency TEXT NOT NULL DEFAULT 'EUR',
 		in_stock INTEGER NOT NULL DEFAULT 1,
 		stock_label TEXT NOT NULL DEFAULT 'In stock',
+		stock_status TEXT NOT NULL DEFAULT 'in_stock',
+		stock_qty TEXT,
 		condition TEXT NOT NULL DEFAULT 'new',
 		data_source TEXT NOT NULL DEFAULT 'live_scrape',
 		last_scraped_at TEXT NOT NULL,
@@ -230,7 +258,21 @@ const SCHEMA_STATEMENTS = [
 		input_tokens INTEGER NOT NULL DEFAULT 0,
 		output_tokens INTEGER NOT NULL DEFAULT 0,
 		created_at TEXT NOT NULL
-	);`
+	);`,
+	`CREATE TABLE IF NOT EXISTS store_reviews (
+		id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+		store_id INTEGER NOT NULL,
+		author_name TEXT NOT NULL,
+		rating INTEGER NOT NULL,
+		title TEXT NOT NULL DEFAULT '',
+		body TEXT NOT NULL DEFAULT '',
+		verification_status TEXT NOT NULL DEFAULT 'unverified',
+		verification_method TEXT,
+		is_published INTEGER NOT NULL DEFAULT 0,
+		created_at TEXT NOT NULL,
+		FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE
+	);`,
+	`CREATE INDEX IF NOT EXISTS idx_store_reviews_store ON store_reviews(store_id);`
 ];
 
 const FTS5_CREATE_SQL = `CREATE VIRTUAL TABLE IF NOT EXISTS products_fts USING fts5(
@@ -264,6 +306,25 @@ export function ensureDbInitialized(): Promise<void> {
 		initPromise = (async () => {
 			for (const sql of SCHEMA_STATEMENTS) {
 				await client.execute(sql);
+			}
+
+			// Safe idempotent column migrations for existing databases
+			const offerCols = await client.execute(`PRAGMA table_info(offers);`);
+			const offerColNames = new Set(offerCols.rows.map((r) => String(r.name)));
+			if (!offerColNames.has('stock_status')) {
+				await client.execute(`ALTER TABLE offers ADD COLUMN stock_status TEXT NOT NULL DEFAULT 'in_stock';`);
+			}
+			if (!offerColNames.has('stock_qty')) {
+				await client.execute(`ALTER TABLE offers ADD COLUMN stock_qty TEXT;`);
+			}
+
+			const storeCols = await client.execute(`PRAGMA table_info(stores);`);
+			const storeColNames = new Set(storeCols.rows.map((r) => String(r.name)));
+			if (!storeColNames.has('delivery_min_days')) {
+				await client.execute(`ALTER TABLE stores ADD COLUMN delivery_min_days INTEGER;`);
+			}
+			if (!storeColNames.has('delivery_max_days')) {
+				await client.execute(`ALTER TABLE stores ADD COLUMN delivery_max_days INTEGER;`);
 			}
 
 			// Check if products_fts needs upgrade to the 9-column dual-representation schema
@@ -497,51 +558,64 @@ export async function recalculateProductAggregates(countryCode = 'LV'): Promise<
 		const inStockCount = Number(stats?.stock_cnt ?? 0);
 		const spread = minPrice !== null && maxPrice !== null ? Math.max(0, maxPrice - minPrice) : 0;
 
-		const hist6m = await client.execute({
-			sql: `SELECT MIN(min_price_cents) AS low_6m, AVG(min_price_cents) AS avg_6m
+		// Strictly compute historical metrics from REAL scraped observations (`is_synthetic = 0`)
+		const realCountRes = await client.execute({
+			sql: `SELECT COUNT(*) AS cnt
 				  FROM price_history
-				  WHERE product_id = ? AND country_code = ? AND recorded_at >= ?;`,
-			args: [productId, countryCode, cutoff6m]
+				  WHERE product_id = ? AND country_code = ? AND is_synthetic = 0;`,
+			args: [productId, countryCode]
 		});
+		const realSnapshotCount = Number(realCountRes.rows[0]?.cnt ?? 0);
 
-		const hist30d = await client.execute({
-			sql: `SELECT AVG(min_price_cents) AS avg_30d, MAX(min_price_cents) AS high_30d, MAX(recorded_at) AS latest_dt
-				  FROM price_history
-				  WHERE product_id = ? AND country_code = ? AND recorded_at >= ?;`,
-			args: [productId, countryCode, cutoff30d]
-		});
-
-		const low6mHist =
-			hist6m.rows[0]?.low_6m !== null && hist6m.rows[0]?.low_6m !== undefined
-				? Number(hist6m.rows[0].low_6m)
-				: null;
-		const lowest6m =
-			minPrice !== null && low6mHist !== null
-				? Math.min(minPrice, low6mHist)
-				: (minPrice ?? low6mHist);
-
-		const refAvg30d =
-			hist30d.rows[0]?.avg_30d !== null && hist30d.rows[0]?.avg_30d !== undefined
-				? Number(hist30d.rows[0].avg_30d)
-				: null;
-		const refHigh30d =
-			hist30d.rows[0]?.high_30d !== null && hist30d.rows[0]?.high_30d !== undefined
-				? Number(hist30d.rows[0].high_30d)
-				: null;
-
+		let lowest6m: number | null = null;
 		let priceDropPct = 0;
 		let lastDropAt: string | null = null;
-		if (minPrice !== null && refAvg30d !== null && refAvg30d > 0) {
-			const baseline = Math.max(refAvg30d, refHigh30d ?? 0);
-			if (baseline > minPrice) {
-				const rawDrop = ((baseline - minPrice) / baseline) * 100;
-				priceDropPct = Math.round(rawDrop * 10) / 10;
-				lastDropAt = hist30d.rows[0]?.latest_dt ? String(hist30d.rows[0].latest_dt) : nowIso.slice(0, 10);
+
+		if (realSnapshotCount >= 2) {
+			const hist6m = await client.execute({
+				sql: `SELECT MIN(min_price_cents) AS low_6m, AVG(min_price_cents) AS avg_6m
+					  FROM price_history
+					  WHERE product_id = ? AND country_code = ? AND is_synthetic = 0 AND recorded_at >= ?;`,
+				args: [productId, countryCode, cutoff6m]
+			});
+
+			const hist30d = await client.execute({
+				sql: `SELECT AVG(min_price_cents) AS avg_30d, MAX(min_price_cents) AS high_30d, MAX(recorded_at) AS latest_dt
+					  FROM price_history
+					  WHERE product_id = ? AND country_code = ? AND is_synthetic = 0 AND recorded_at >= ?;`,
+				args: [productId, countryCode, cutoff30d]
+			});
+
+			const low6mHist =
+				hist6m.rows[0]?.low_6m !== null && hist6m.rows[0]?.low_6m !== undefined
+					? Number(hist6m.rows[0].low_6m)
+					: null;
+			lowest6m =
+				minPrice !== null && low6mHist !== null
+					? Math.min(minPrice, low6mHist)
+					: (minPrice ?? low6mHist);
+
+			const refAvg30d =
+				hist30d.rows[0]?.avg_30d !== null && hist30d.rows[0]?.avg_30d !== undefined
+					? Number(hist30d.rows[0].avg_30d)
+					: null;
+			const refHigh30d =
+				hist30d.rows[0]?.high_30d !== null && hist30d.rows[0]?.high_30d !== undefined
+					? Number(hist30d.rows[0].high_30d)
+					: null;
+
+			if (minPrice !== null && refAvg30d !== null && refAvg30d > 0) {
+				const baseline = Math.max(refAvg30d, refHigh30d ?? 0);
+				if (baseline > minPrice) {
+					const rawDrop = ((baseline - minPrice) / baseline) * 100;
+					priceDropPct = Math.round(rawDrop * 10) / 10;
+					lastDropAt = hist30d.rows[0]?.latest_dt ? String(hist30d.rows[0].latest_dt) : nowIso.slice(0, 10);
+				}
 			}
 		}
 
 		const spreadRatio = minPrice && minPrice > 0 ? spread / minPrice : 0;
-		const rating = Number(row.rating ?? 4.5);
+		const rating = Number(row.rating ?? 0);
 		const reviewCount = Number(row.review_count ?? 0);
 		const popularityScore =
 			Math.round(
@@ -549,8 +623,8 @@ export async function recalculateProductAggregates(countryCode = 'LV'): Promise<
 					inStockCount * 10 +
 					priceDropPct * 1.4 +
 					Math.min(spreadRatio * 30, 15) +
-					rating * 4 +
-					Math.log10(reviewCount + 1) * 8) *
+					(rating > 0 ? rating * 4 : 0) +
+					(reviewCount > 0 ? Math.log10(reviewCount + 1) * 8 : 0)) *
 					10
 			) / 10;
 
@@ -562,7 +636,7 @@ export async function recalculateProductAggregates(countryCode = 'LV'): Promise<
 				      price_spread_cents = ?,
 				      lowest_6m_cents = ?,
 				      price_drop_pct = ?,
-				      last_drop_at = COALESCE(?, last_drop_at),
+				      last_drop_at = ?,
 				      popularity_score = ?,
 				      updated_at = ?
 				  WHERE id = ?;`,
@@ -587,4 +661,72 @@ export async function recalculateProductAggregates(countryCode = 'LV'): Promise<
 	}
 
 	return updates.length;
+}
+
+/**
+ * Records one real (`is_synthetic = 0`) daily price snapshot per product across
+ * ALL active offers in the database. Prefers in-stock offers for the market
+ * minimum, falling back to any priced offer if none are in stock.
+ *
+ * On conflict for the same `(product_id, country_code, recorded_at)`, retains
+ * `MIN(existing, excluded)` so a partial scrape or higher-priced store update
+ * can never raise a product's daily price above a still-active cheaper offer.
+ */
+export async function recordDailyMarketPriceSnapshots(
+	countryCode = 'LV',
+	dateIso = new Date().toISOString().slice(0, 10)
+): Promise<number> {
+	await ensureDbInitialized();
+
+	const rows = await client.execute({
+		sql: `SELECT
+				o.product_id,
+				COUNT(*) AS offer_count,
+				COALESCE(
+					MIN(CASE WHEN o.in_stock = 1 THEN o.price_cents END),
+					MIN(o.price_cents)
+				) AS min_price_cents,
+				CAST(
+					ROUND(
+						COALESCE(
+							AVG(CASE WHEN o.in_stock = 1 THEN o.price_cents END),
+							AVG(o.price_cents)
+						)
+					) AS INTEGER
+				) AS avg_price_cents
+			  FROM offers o
+			  WHERE o.country_code = ? AND o.price_cents > 0
+			  GROUP BY o.product_id;`,
+		args: [countryCode]
+	});
+
+	const statements: Array<{ sql: string; args: (string | number)[] }> = [];
+	for (const r of rows.rows) {
+		const productId = Number(r.product_id);
+		const minCents = Number(r.min_price_cents ?? 0);
+		const avgCents = Number(r.avg_price_cents ?? minCents);
+		const offerCount = Number(r.offer_count ?? 1);
+		if (!productId || minCents <= 0) continue;
+
+		statements.push({
+			sql: `INSERT INTO price_history (product_id, country_code, recorded_at, min_price_cents, avg_price_cents, offer_count, is_synthetic)
+				  VALUES (?, ?, ?, ?, ?, ?, 0)
+				  ON CONFLICT(product_id, country_code, recorded_at) DO UPDATE SET
+				    min_price_cents = CASE
+				      WHEN price_history.is_synthetic = 1 THEN excluded.min_price_cents
+				      ELSE MIN(price_history.min_price_cents, excluded.min_price_cents)
+				    END,
+				    avg_price_cents = excluded.avg_price_cents,
+				    offer_count = MAX(price_history.offer_count, excluded.offer_count),
+				    is_synthetic = 0;`,
+			args: [productId, countryCode, dateIso, minCents, avgCents, offerCount]
+		});
+	}
+
+	const BATCH_SIZE = 100;
+	for (let i = 0; i < statements.length; i += BATCH_SIZE) {
+		await client.batch(statements.slice(i, i + BATCH_SIZE), 'write');
+	}
+
+	return statements.length;
 }

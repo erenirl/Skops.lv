@@ -29,8 +29,8 @@
 	const userState = getUserState();
 
 	let filterSearch = $state('');
-	let minInput = $state('');
-	let maxInput = $state('');
+	let minInput = $state<string | number | null>('');
+	let maxInput = $state<string | number | null>('');
 	let mobileFiltersOpen = $state(false);
 	let openFacets = $state<Record<string, boolean>>({});
 	let expandedFacets = $state<Record<string, boolean>>({});
@@ -167,16 +167,30 @@
 		});
 	}
 
-	function applyPriceRange(minVal: string, maxVal: string) {
+	function applyPriceRange(
+		minVal: string | number | null | undefined,
+		maxVal: string | number | null | undefined
+	) {
+		const minStr = String(minVal ?? '').trim();
+		const maxStr = String(maxVal ?? '').trim();
+		const rawMin = minStr !== '' && Number.isFinite(Number(minStr)) ? Math.max(0, Math.round(Number(minStr))) : null;
+		const rawMax = maxStr !== '' && Number.isFinite(Number(maxStr)) ? Math.max(0, Math.round(Number(maxStr))) : null;
+
+		let finalMin = rawMin;
+		let finalMax = rawMax;
+		if (finalMin !== null && finalMax !== null && finalMin > finalMax) {
+			[finalMin, finalMax] = [finalMax, finalMin];
+		}
+
+		// Immediately sync inputs & histogram thumbs/bars
+		minInput = finalMin !== null ? String(finalMin) : '';
+		maxInput = finalMax !== null ? String(finalMax) : '';
+
 		navigateWith((sp) => {
 			sp.delete('min');
 			sp.delete('max');
-			if (minVal.trim() !== '' && Number.isFinite(Number(minVal))) {
-				sp.set('min', String(Math.max(0, Math.round(Number(minVal)))));
-			}
-			if (maxVal.trim() !== '' && Number.isFinite(Number(maxVal))) {
-				sp.set('max', String(Math.max(0, Math.round(Number(maxVal)))));
-			}
+			if (finalMin !== null) sp.set('min', String(finalMin));
+			if (finalMax !== null) sp.set('max', String(finalMax));
 		});
 	}
 
@@ -225,8 +239,18 @@
 			(filters.inStockOnly ? 1 : 0)
 	);
 
-	// Dynamic price range radio presets computed from actual category bounds
+	// Dynamic price range radio presets computed from category quartiles ([q25, q50, q75])
 	const pricePresets = $derived.by(() => {
+		const q = cat.priceQuartiles ?? [];
+		if (q.length === 3 && q[0] > 0 && q[1] > q[0] && q[2] > q[1]) {
+			const [q25, q50, q75] = q;
+			return [
+				{ label: `${t(locale, 'category.to')} ${formatPriceShort(q25 * 100, locale)}`, min: '', max: String(q25) },
+				{ label: `${formatPriceShort(q25 * 100, locale)} – ${formatPriceShort(q50 * 100, locale)}`, min: String(q25), max: String(q50) },
+				{ label: `${formatPriceShort(q50 * 100, locale)} – ${formatPriceShort(q75 * 100, locale)}`, min: String(q50), max: String(q75) },
+				{ label: `${t(locale, 'category.from')} ${formatPriceShort(q75 * 100, locale)}`, min: String(q75), max: '' }
+			];
+		}
 		const maxCents = cat.priceBounds.maxCents;
 		if (maxCents <= 0) return [];
 		const maxEur = maxCents / 100;
@@ -371,8 +395,11 @@
 </script>
 
 <svelte:head>
-	<title>{cat.category.name} — {t(locale, 'site.name')}</title>
+	<title>{cat.category.name} | {t(locale, 'site.name')}</title>
 	<meta name="description" content={cat.category.description || t(locale, 'site.description')} />
+	{#if page.url.search.length > 0}
+		<meta name="robots" content="noindex, follow" />
+	{/if}
 </svelte:head>
 
 {#snippet filterPanelContent()}
@@ -404,11 +431,21 @@
 			<h3 class="mb-2 text-xs font-bold text-ink">{t(locale, 'category.priceRange')}</h3>
 			<PriceHistogram
 				buckets={cat.priceHistogram}
+				boundMinCents={cat.priceBounds.minCents}
+				boundMaxCents={cat.priceBounds.maxCents}
+				scale={cat.priceHistogramScale}
 				activeMinCents={filters.minPriceCents}
 				activeMaxCents={filters.maxPriceCents}
+				previewMinEur={minInput}
+				previewMaxEur={maxInput}
 				{locale}
 				onSelectBucket={(bMin, bMax) =>
 					applyPriceRange(String(Math.floor(bMin / 100)), String(Math.ceil(bMax / 100)))}
+				onRangePreview={(minStr, maxStr) => {
+					minInput = minStr;
+					maxInput = maxStr;
+				}}
+				onRangeCommit={(minStr, maxStr) => applyPriceRange(minStr, maxStr)}
 			/>
 			<form
 				onsubmit={(e) => {
@@ -500,19 +537,25 @@
 					<div class="max-h-56 space-y-1.5 overflow-y-auto px-1.5 py-1">
 						{#each visibleStores as store (store.slug)}
 							{@const checked = filters.stores.includes(store.slug)}
-							<label class="flex cursor-pointer items-center justify-between gap-2 text-xs hover:text-ink">
+							{@const isDisabled = !checked && store.count === 0}
+							<label
+								class="flex items-center justify-between gap-2 text-xs {isDisabled
+									? 'cursor-not-allowed text-subtle opacity-45'
+									: 'cursor-pointer hover:text-ink'}"
+							>
 								<span class="flex min-w-0 items-center gap-2">
 									<input
 										type="checkbox"
 										{checked}
+										disabled={isDisabled}
 										onchange={() => toggleStore(store.slug)}
-										class="m-0 h-3.5 w-3.5 shrink-0 rounded accent-amber-brand"
+										class="m-0 h-3.5 w-3.5 shrink-0 rounded accent-amber-brand disabled:cursor-not-allowed"
 									/>
-									<span class="truncate {checked ? 'font-semibold text-ink' : 'text-ink-secondary'}">
+									<span class="truncate {checked ? 'font-semibold text-ink' : isDisabled ? 'text-subtle' : 'text-ink-secondary'}">
 										{store.name}
 									</span>
 								</span>
-								<span class="text-[10px] text-subtle tabular-nums">{store.count}</span>
+								<span class="text-[10px] text-subtle tabular-nums">({store.count})</span>
 							</label>
 						{/each}
 					</div>
@@ -557,19 +600,25 @@
 					<div class="max-h-56 space-y-1.5 overflow-y-auto px-1.5 py-1">
 						{#each visibleBrands as brand (brand.slug)}
 							{@const checked = filters.brands.includes(brand.slug)}
-							<label class="flex cursor-pointer items-center justify-between gap-2 text-xs hover:text-ink">
+							{@const isDisabled = !checked && brand.count === 0}
+							<label
+								class="flex items-center justify-between gap-2 text-xs {isDisabled
+									? 'cursor-not-allowed text-subtle opacity-45'
+									: 'cursor-pointer hover:text-ink'}"
+							>
 								<span class="flex min-w-0 items-center gap-2">
 									<input
 										type="checkbox"
 										{checked}
+										disabled={isDisabled}
 										onchange={() => toggleBrand(brand.slug)}
-										class="m-0 h-3.5 w-3.5 shrink-0 rounded accent-amber-brand"
+										class="m-0 h-3.5 w-3.5 shrink-0 rounded accent-amber-brand disabled:cursor-not-allowed"
 									/>
-									<span class="truncate {checked ? 'font-semibold text-ink' : 'text-ink-secondary'}">
+									<span class="truncate {checked ? 'font-semibold text-ink' : isDisabled ? 'text-subtle' : 'text-ink-secondary'}">
 										{brand.name}
 									</span>
 								</span>
-								<span class="text-[10px] text-subtle tabular-nums">{brand.count}</span>
+								<span class="text-[10px] text-subtle tabular-nums">({brand.count})</span>
 							</label>
 						{/each}
 					</div>
@@ -616,19 +665,25 @@
 					<div class="max-h-56 space-y-1.5 overflow-y-auto px-1.5 py-1">
 						{#each visibleVals as val (val.value)}
 							{@const checked = (filters.attrs[facet.key] ?? []).includes(val.value)}
-							<label class="flex cursor-pointer items-center justify-between gap-2 text-xs hover:text-ink">
+							{@const isDisabled = !checked && val.count === 0}
+							<label
+								class="flex items-center justify-between gap-2 text-xs {isDisabled
+									? 'cursor-not-allowed text-subtle opacity-45'
+									: 'cursor-pointer hover:text-ink'}"
+							>
 								<span class="flex min-w-0 items-center gap-2">
 									<input
 										type="checkbox"
 										{checked}
+										disabled={isDisabled}
 										onchange={() => toggleAttr(facet.key, val.value)}
-										class="m-0 h-3.5 w-3.5 shrink-0 rounded accent-amber-brand"
+										class="m-0 h-3.5 w-3.5 shrink-0 rounded accent-amber-brand disabled:cursor-not-allowed"
 									/>
-									<span class="truncate {checked ? 'font-semibold text-ink' : 'text-ink-secondary'}">
+									<span class="truncate {checked ? 'font-semibold text-ink' : isDisabled ? 'text-subtle' : 'text-ink-secondary'}">
 										{val.displayValue}
 									</span>
 								</span>
-								<span class="text-[10px] text-subtle tabular-nums">{val.count}</span>
+								<span class="text-[10px] text-subtle tabular-nums">({val.count})</span>
 							</label>
 						{/each}
 					</div>
@@ -729,6 +784,9 @@
 								<img
 									src={banner.image || PLACEHOLDER_IMAGE_DATA_URI}
 									alt={banner.title}
+									loading="lazy"
+									decoding="async"
+									referrerpolicy="no-referrer"
 									onerror={handleImageError}
 									class="h-full w-full object-contain transition-transform group-hover:scale-105"
 								/>
@@ -799,6 +857,8 @@
 												src={rp.imageUrl || PLACEHOLDER_IMAGE_DATA_URI}
 												alt={rp.title}
 												loading="lazy"
+												decoding="async"
+												referrerpolicy="no-referrer"
 												onerror={handleImageError}
 												class="h-full w-full object-contain"
 											/>
@@ -826,15 +886,19 @@
 					</span>
 					{#each cat.modelFamilies as mf (`${mf.attrKey}-${mf.family}`)}
 						{@const active = filters.families.includes(mf.family)}
+						{@const isDisabled = !active && mf.count === 0}
 						<button
 							type="button"
+							disabled={isDisabled}
 							onclick={() => toggleFamily(mf.family)}
 							class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors {active
 								? 'border-pine bg-sage text-pine'
-								: 'border-hairline bg-surface text-ink shadow-xs hover:border-pine/50 hover:bg-sage/40'}"
+								: isDisabled
+									? 'cursor-not-allowed border-hairline bg-linen/50 text-subtle opacity-45'
+									: 'border-hairline bg-surface text-ink shadow-xs hover:border-pine/50 hover:bg-sage/40'}"
 						>
 							<span>{mf.family}</span>
-							<span class="text-[10px] font-bold opacity-70 tabular-nums">{mf.count}</span>
+							<span class="text-[10px] font-bold opacity-70 tabular-nums">({mf.count})</span>
 						</button>
 					{/each}
 				</div>

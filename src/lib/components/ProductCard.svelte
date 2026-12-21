@@ -113,6 +113,8 @@
 			src={product.imageUrl || PLACEHOLDER_IMAGE_DATA_URI}
 			alt={product.title}
 			loading="lazy"
+			decoding="async"
+			referrerpolicy="no-referrer"
 			onerror={handleImageError}
 			class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
 		/>

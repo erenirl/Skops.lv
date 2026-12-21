@@ -15,7 +15,8 @@ import {
 	db,
 	ensureDbInitialized,
 	rebuildSearchIndex,
-	recalculateProductAggregates
+	recalculateProductAggregates,
+	recordDailyMarketPriceSnapshots
 } from '../src/lib/db/index';
 import {
 	attributeDefinitions,
@@ -27,7 +28,9 @@ import {
 	productTranslations
 } from '../src/lib/db/schema';
 import { matchOffersToCanonical, type CanonicalGroup } from '../src/lib/scraper/matcher';
+import { upgradeStoreImageUrl } from '../src/lib/scraper/images';
 import { extractNormalizedSpec, isRelevantCategoryOffer } from '../src/lib/scraper/spec-extractor';
+import { parseDeliveryDays, parseStockStatus } from '../src/lib/scraper/stock-delivery';
 import type { CategorySlug, OfferInput } from '../src/lib/scraper/types';
 import { cleanMpnDisplay, slugify } from '../src/lib/scraper/utils';
 import { normalizeAttrValue } from '../src/lib/search/normalize';
@@ -172,8 +175,19 @@ async function main() {
 
 	const beforeHist = Number((await client.execute('SELECT COUNT(*) AS c FROM price_history')).rows[0]?.c ?? 0);
 	const beforeRealHist = Number((await client.execute('SELECT COUNT(*) AS c FROM price_history WHERE is_synthetic = 0')).rows[0]?.c ?? 0);
+	const beforeSynHist = Number((await client.execute('SELECT COUNT(*) AS c FROM price_history WHERE is_synthetic = 1')).rows[0]?.c ?? 0);
 	const beforeClicks = Number((await client.execute('SELECT COUNT(*) AS c FROM outbound_clicks')).rows[0]?.c ?? 0);
 	const beforeProds = Number((await client.execute('SELECT COUNT(*) AS c FROM canonical_products')).rows[0]?.c ?? 0);
+
+	// Purge synthetic price history unless explicitly opted in, and zero out all fabricated ratings/reviews
+	let purgedSynthetic = 0;
+	if (process.env.ENABLE_SYNTHETIC_HISTORY !== 'true' && beforeSynHist > 0) {
+		await client.execute('DELETE FROM price_history WHERE is_synthetic = 1;');
+		purgedSynthetic = beforeSynHist;
+	}
+	await client.execute('UPDATE canonical_products SET rating = 0, review_count = 0;');
+	await client.execute('UPDATE stores SET rating = 0, review_count = 0;');
+	console.log(`Purged synthetic price_history rows: ${purgedSynthetic} | Zeroed fake ratings on products & stores.`);
 
 	// 1. Load all existing offers joined with product/category/store metadata
 	const rawRows = (
@@ -190,6 +204,7 @@ async function main() {
 				o.raw_title AS raw_title,
 				o.url AS url,
 				p.image_url AS image_url,
+				p.gallery_json AS gallery_json,
 				o.price_cents AS price_cents,
 				o.shipping_cents AS shipping_cents,
 				o.currency AS currency,
@@ -236,13 +251,27 @@ async function main() {
 			existingMpn: r.existing_mpn ? String(r.existing_mpn) : null
 		};
 
+		let parsedGallery: string[] = [];
+		try {
+			const g = JSON.parse(String(r.gallery_json ?? '[]'));
+			if (Array.isArray(g)) {
+				parsedGallery = g
+					.filter((u): u is string => typeof u === 'string' && u.startsWith('https://'))
+					.map((u) => upgradeStoreImageUrl(u) ?? u);
+			}
+		} catch {
+			parsedGallery = [];
+		}
+
+		const upgradedPrimary = upgradeStoreImageUrl(row.imageUrl);
 		const input: OfferInput = {
 			storeSlug: row.storeSlug,
 			categorySlug: row.categorySlug,
 			externalId: row.externalId,
 			rawTitle: row.rawTitle,
 			url: row.url,
-			imageUrl: row.imageUrl,
+			imageUrl: upgradedPrimary,
+			...(parsedGallery.length > 0 ? { additionalImageUrls: parsedGallery } : {}),
 			priceCents: row.priceCents,
 			currency: row.currency,
 			inStock: row.inStock,
@@ -383,8 +412,8 @@ async function main() {
 					insertSlug = `${group.slug}-${suffix++}`;
 				}
 				const inserted = await client.execute({
-					sql: `INSERT INTO canonical_products (slug, brand_id, category_id, gtin_ean, mpn, canonical_name, image_url, gallery_json, updated_at)
-						  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id;`,
+					sql: `INSERT INTO canonical_products (slug, brand_id, category_id, gtin_ean, mpn, canonical_name, image_url, gallery_json, rating, review_count, updated_at)
+						  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?) RETURNING id;`,
 					args: [
 						insertSlug,
 						brandId,
@@ -407,7 +436,7 @@ async function main() {
 		await client.execute({
 			sql: `UPDATE canonical_products
 				  SET brand_id = ?, category_id = ?, gtin_ean = ?, mpn = ?, canonical_name = ?,
-				      image_url = ?, gallery_json = ?, updated_at = ?
+				      image_url = ?, gallery_json = ?, rating = 0, review_count = 0, updated_at = ?
 				  WHERE id = ?;`,
 			args: [
 				brandId,
@@ -599,9 +628,67 @@ async function main() {
 		'DELETE FROM brands WHERE id NOT IN (SELECT DISTINCT brand_id FROM canonical_products WHERE brand_id IS NOT NULL);'
 	);
 
-	// 9. Recompute aggregates & rebuild both FTS5 tables
+	// Backfill structured delivery_min_days / delivery_max_days on ALL stores
+	const storeRows = (await client.execute('SELECT id, delivery_note FROM stores;')).rows;
+	if (storeRows.length > 0) {
+		await client.batch(
+			storeRows.map((sr) => {
+				const parsed = parseDeliveryDays(sr.delivery_note ? String(sr.delivery_note) : null);
+				return {
+					sql: 'UPDATE stores SET delivery_min_days = ?, delivery_max_days = ? WHERE id = ?;',
+					args: [parsed.minDays, parsed.maxDays, Number(sr.id)]
+				};
+			}),
+			'write'
+		);
+	}
+
+	// Backfill structured stock_status / stock_qty on ALL offers
+	const offerStockRows = (await client.execute('SELECT id, stock_label, in_stock FROM offers;')).rows;
+	if (offerStockRows.length > 0) {
+		const sStmts = offerStockRows.map((or) => {
+			const parsed = parseStockStatus(or.stock_label ? String(or.stock_label) : null, Boolean(or.in_stock));
+			return {
+				sql: 'UPDATE offers SET stock_status = ?, stock_qty = ? WHERE id = ?;',
+				args: [parsed.stockStatus, parsed.stockQty, Number(or.id)]
+			};
+		});
+		for (let i = 0; i < sStmts.length; i += 200) {
+			await client.batch(sStmts.slice(i, i + 200), 'write');
+		}
+	}
+	console.log(`Backfilled delivery days on ${storeRows.length} stores and stock_status on ${offerStockRows.length} offers.`);
+
+	// 9. Clean/clamp existing live price_history rows whose min_price_cents spiked above the true
+	// active market minimum (e.g. Lenovo Legion Pro 32UD-10 €899.99 spike vs €666.00 active offer!)
+	const clamped = await client.execute(`
+		UPDATE price_history
+		SET min_price_cents = (
+			SELECT COALESCE(
+				MIN(CASE WHEN o.in_stock = 1 THEN o.price_cents END),
+				MIN(o.price_cents)
+			)
+			FROM offers o
+			WHERE o.product_id = price_history.product_id
+			  AND o.country_code = price_history.country_code
+			  AND o.price_cents > 0
+		)
+		WHERE is_synthetic = 0
+		  AND min_price_cents > (
+			SELECT COALESCE(
+				MIN(CASE WHEN o.in_stock = 1 THEN o.price_cents END),
+				MIN(o.price_cents)
+			)
+			FROM offers o
+			WHERE o.product_id = price_history.product_id
+			  AND o.country_code = price_history.country_code
+			  AND o.price_cents > 0
+		);
+	`);
+	const todaySnapshots = await recordDailyMarketPriceSnapshots('LV');
 	const aggCount = await recalculateProductAggregates('LV');
 	const ftsCount = await rebuildSearchIndex();
+	console.log(`Clamped spiked real history rows: ${clamped.rowsAffected} | Recorded today snapshots: ${todaySnapshots}`);
 
 	const afterHist = Number((await client.execute('SELECT COUNT(*) AS c FROM price_history')).rows[0]?.c ?? 0);
 	const afterRealHist = Number((await client.execute('SELECT COUNT(*) AS c FROM price_history WHERE is_synthetic = 0')).rows[0]?.c ?? 0);

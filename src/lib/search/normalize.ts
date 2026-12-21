@@ -446,3 +446,116 @@ export function damerauLevenshtein(a: string, b: string, maxDistance = 2): numbe
 	}
 	return dp[la][lb];
 }
+
+// Ordered longest-first so multi-word phrases strip cleanly before single words.
+const GENERIC_CATEGORY_NOUNS: readonly string[] = [
+	// Latvian
+	'atmiņas modulis',
+	'atminas modulis',
+	'operatīvā atmiņa',
+	'operatīva atmiņa',
+	'operativa atmina',
+	'grafiskā karte',
+	'grafiska karte',
+	'grafikas karte',
+	'datora monitors',
+	'spēļu monitors',
+	'spelu monitors',
+	'cietais disks',
+	'ssd disks',
+	'lcd monitors',
+	'led monitors',
+	'videokarte',
+	'mātesplate',
+	'matesplate',
+	'pamatplate',
+	'procesors',
+	'monitors',
+	// English
+	'solid state drive',
+	'computer monitor',
+	'gaming monitor',
+	'desktop memory',
+	'graphics card',
+	'memory module',
+	'internal ssd',
+	'lcd monitor',
+	'led monitor',
+	'motherboard',
+	'video card',
+	'ram module',
+	'mainboard',
+	'processor',
+	'monitor',
+	// Russian
+	'твердотельный накопитель',
+	'оперативная память',
+	'материнская плата',
+	'модуль памяти',
+	'видеокарта',
+	'процессор',
+	'монитор',
+	// Lithuanian
+	'operatyvioji atmintis',
+	'pagrindinė plokštė',
+	'pagrindine plokste',
+	'atminties modulis',
+	'kietasis diskas',
+	'vaizdo plokštė',
+	'vaizdo plokste',
+	'procesorius',
+	'monitorius',
+	// Estonian
+	'graafikakaart',
+	'operatiivmälu',
+	'operatiivmalu',
+	'mälumoodul',
+	'malumoodul',
+	'videokaart',
+	'kõvaketas',
+	'kovaketas',
+	'protsessor',
+	'emaplaat'
+];
+
+function escapeRegexLiteral(s: string): string {
+	return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const CATEGORY_NOUN_PATTERNS: readonly RegExp[] = GENERIC_CATEGORY_NOUNS.map(
+	(phrase) =>
+		new RegExp(
+			`(?:^|[\\s,;:/\\-|]+)${escapeRegexLiteral(phrase)}(?=$|[\\s,;:/\\-|]+)`,
+			'giu'
+		)
+);
+
+/**
+ * Strips redundant language-specific generic category nouns across LV/EN/RU/LT/ET
+ * so canonical product titles stay clean and language-neutral (e.g.
+ * `"Videokarte GIGABYTE RTX 4070"` -> `"GIGABYTE RTX 4070"`).
+ * Preserves the original trimmed string if stripping would leave < 4 chars.
+ */
+export function stripCategoryNouns(title: string): string {
+	const original = (title ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
+	if (!original) return '';
+
+	let cleaned = original;
+	for (const re of CATEGORY_NOUN_PATTERNS) {
+		cleaned = cleaned.replace(re, ' ');
+	}
+
+	// Clean dangling punctuation & collapsed whitespace
+	cleaned = cleaned
+		.replace(/\s+/g, ' ')
+		.replace(/^[\s\-/,:;|–—•]+/, '')
+		.replace(/[\s\-/,:;|–—•]+$/, '')
+		.replace(/\s+([,;:)])/g, '$1')
+		.replace(/(\()\s+/g, '$1')
+		.replace(/\(\s*\)/g, '')
+		.replace(/\s*[-–—|/]\s*[-–—|/]+\s*/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+	return cleaned.length >= 4 ? cleaned : original;
+}

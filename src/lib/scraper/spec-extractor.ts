@@ -1,4 +1,4 @@
-import { canonicalizeModelCode, normalizeAttrValue } from '../search/normalize';
+import { canonicalizeModelCode, normalizeAttrValue, stripCategoryNouns } from '../search/normalize';
 import type {
 	CategorySlug,
 	NormalizedAttributeValue,
@@ -621,12 +621,14 @@ export function extractNormalizedSpec(offer: OfferInput): NormalizedSpec {
 			break;
 	}
 
-	const cleanTitle = cleanText(offer.rawTitle)
+	const rawCleaned = cleanText(offer.rawTitle)
 		.replace(/\s+-\s+(?:Monitor|Monitors|SSD|Graphics\s+Card)$/i, '')
 		.replace(/\b([A-Za-z0-9.]+)\s+\1\b/gi, '$1')
 		.replace(/\s+\([^)]{0,4}\s+\(/g, ' (')
 		.replace(/\s{2,}/g, ' ')
-		.slice(0, 140);
+		.trim();
+	const stripped = stripCategoryNouns(rawCleaned);
+	const cleanTitle = (stripped.length >= 4 ? stripped : rawCleaned).slice(0, 140);
 
 	const modelCode = extractModelCode(offer, brand);
 

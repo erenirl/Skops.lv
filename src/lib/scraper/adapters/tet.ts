@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio';
 import { politeFetch } from '../robots';
+import { upgradeStoreImageUrl } from '../images';
 import type { CategorySlug, ScrapeOptions, ScrapedOffer, StoreAdapter } from '../types';
 import {
 	cleanMpnDisplay,
@@ -22,8 +23,8 @@ export const tetAdapter: StoreAdapter = {
 		name: 'Tet.lv',
 		countryCode: 'LV',
 		domain: 'www.tet.lv',
-		rating: 4.8,
-		reviewCount: 6450,
+		rating: 0,
+		reviewCount: 0,
 		shippingBaseCents: 299,
 		freeShippingThresholdCents: 10000,
 		deliveryNote: '1-3 darba dienas',
@@ -77,7 +78,7 @@ export const tetAdapter: StoreAdapter = {
 				const rawImg =
 					card.find('img.i-product-item__image-img').first().attr('src') ||
 					card.find('source').first().attr('srcset')?.split(' ')[0];
-				let imageUrl = resolveHttpsUrl(rawImg, BASE_URL);
+				let imageUrl = upgradeStoreImageUrl(resolveHttpsUrl(rawImg, BASE_URL), this.store.slug);
 				if (isPlaceholderImage(imageUrl)) imageUrl = null;
 
 				// Tet displays buyable catalog items unless marked out-of-stock

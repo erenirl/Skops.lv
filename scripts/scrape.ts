@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { eq } from 'drizzle-orm';
 import {
 	client,
@@ -156,7 +158,7 @@ function computeShippingCents(
 	return baseCents;
 }
 
-async function main() {
+export async function runScrape() {
 	const startedAt = Date.now();
 	const { maxPages, fresh, onlyStores, onlyCategories } = parseArgs();
 
@@ -571,7 +573,16 @@ async function main() {
 	}
 }
 
-main().catch((err) => {
-	console.error('Fatal scraper error:', err);
-	process.exitCode = 1;
-});
+declare const __IS_CRON_BUNDLE__: boolean | undefined;
+
+const isDirectRun =
+	typeof __IS_CRON_BUNDLE__ === 'undefined' &&
+	Boolean(process.argv[1]) &&
+	import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isDirectRun) {
+	runScrape().catch((err) => {
+		console.error('Fatal scraper error:', err);
+		process.exitCode = 1;
+	});
+}

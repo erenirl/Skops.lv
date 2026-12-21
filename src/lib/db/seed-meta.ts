@@ -655,9 +655,13 @@ export async function seedMetadata(): Promise<SeedMetadataResult> {
 	};
 }
 
+declare const __IS_CRON_BUNDLE__: boolean | undefined;
+
 // Allow direct execution via `npm run db:seed` / `tsx src/lib/db/seed-meta.ts`
 const isDirectRun =
-	process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
+	typeof __IS_CRON_BUNDLE__ === 'undefined' &&
+	process.argv[1] !== undefined &&
+	import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isDirectRun) {
 	seedMetadata()

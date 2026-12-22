@@ -248,6 +248,7 @@
 	"footer.cookies": "Sīkdatnes",
 	"footer.forStores": "Veikaliem",
 	"footer.disclaimer": "Atruna",
+	"footer.about": "Par Skops.lv",
 	"footer.terms": "Noteikumi",
 	"footer.contact": "Kontakti",
 	"footer.activeMarket": "Aktīvs",
@@ -369,5 +370,27 @@
 	"stock.outOfStock": "Nav noliktavā",
 
 	"delivery.workDaysRange": "{min}–{max} darba dienas",
-	"delivery.workDaysSingle": "{days} darba diena"
+	"delivery.workDaysSingle": "{days} darba diena",
+
+	"seo.homeTitle": "Skops.lv | Datoru komponenšu cenu salīdzināšana Latvijā",
+	"seo.homeDescription": "Salīdzini monitoru, videokaršu, procesoru, RAM, SSD un pamatplašu cenas Latvijas veikalos. Atrodi lētāko cenu ar piegādi un seko cenu vēsturei.",
+	"seo.categoryTitle": "{category} cenas Latvijā ({count}) | {site}",
+	"seo.categoryDescription": "Salīdzini {category} cenas Latvijā: {count} preces no {minPrice}. Apskati lētākās cenas ar piegādi un cenu vēsturi Skops.lv.",
+	"seo.categoryDescriptionNoPrice": "Salīdzini {category} cenas Latvijā ({count} preces). Apskati lētākās cenas ar piegādi un cenu vēsturi Skops.lv.",
+	"seo.productTitle": "{title} cena no {price} | {site}",
+	"seo.productDescriptionRange": "{title} lētākā cena Latvijā no {min} līdz {max} ({offers}). Salīdzini kopējo cenu ar piegādi un cenu vēsturi Skops.lv.",
+	"seo.productDescriptionSingle": "{title} cena Latvijā no {min} ({offers}). Salīdzini kopējo cenu ar piegādi, pieejamību un cenu vēsturi Skops.lv.",
+	"seo.productImageAlt": "{title} cena Latvijā",
+	"search.metaDescription": "Meklē un salīdzini datoru komponenšu cenas Latvijas veikalos pēc modeļa, zīmola vai MPN koda vietnē Skops.lv.",
+
+	"about.title": "Par Skops.lv",
+	"about.intro": "Skops.lv ir neatkarīga datoru komponenšu cenu salīdzināšanas platforma Baltijai, kas sāka darbību Latvijā ar fokusu uz ātrumu, skaidrību un precīzu modeļu sakritību.",
+	"about.missionTitle": "Mūsu mērķis",
+	"about.missionBody": "Palīdzēt pircējiem ātri un bez lieka trokšņa atrast lētāko kopējo cenu monitoriem, videokartēm, procesoriem, operatīvajai atmiņai, SSD diskiem un pamatplatēm Latvijas internetveikalos.",
+	"about.howItWorksTitle": "Kā strādā salīdzināšana",
+	"about.howItWorksBody": "Atšķirīgu veikalu piedāvājumi tiek apvienoti pēc ražotāja koda (MPN), EAN/GTIN svītrkoda un tehniskajiem parametriem. Pie katras preces parādām reālo cenu vēsturi no ikdienas novērojumiem, kā arī kopējo cenu ar piegādi.",
+	"about.independenceTitle": "Neatkarība un pārskatāmība",
+	"about.independenceBody": "Skops.lv nepārdod preces un neapstrādā maksājumus. Katra pāreja ved tieši uz attiecīgā tirgotāja produkta lapu, un mēs nepublicējam izdomātas atsauksmes vai mākslīgu cenu vēsturi.",
+	"about.contactTitle": "Kontakti",
+	"about.contactBody": "Jautājumi par datu precizitāti, sadarbību ar veikaliem vai privātumu? Raksti mums uz info@skops.lv."
 }

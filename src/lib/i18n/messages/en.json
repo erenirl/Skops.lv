@@ -248,6 +248,7 @@
 	"footer.cookies": "Cookies",
 	"footer.forStores": "For Stores",
 	"footer.disclaimer": "Disclaimer",
+	"footer.about": "About Skops.lv",
 	"footer.terms": "Terms",
 	"footer.contact": "Contact",
 	"footer.activeMarket": "Active",
@@ -369,5 +370,27 @@
 	"stock.outOfStock": "Out of stock",
 
 	"delivery.workDaysRange": "{min}–{max} business days",
-	"delivery.workDaysSingle": "{days} business day"
+	"delivery.workDaysSingle": "{days} business day",
+
+	"seo.homeTitle": "Skops.lv | PC Hardware Price Comparison in Latvia",
+	"seo.homeDescription": "Compare monitor, GPU, CPU, RAM, SSD and motherboard prices across Latvian stores. Find the lowest total price with shipping and daily price history.",
+	"seo.categoryTitle": "{category} Prices in Latvia ({count}) | {site}",
+	"seo.categoryDescription": "Compare {category} prices in Latvia: {count} products from {minPrice}. Check lowest shipping-inclusive prices and price history on Skops.lv.",
+	"seo.categoryDescriptionNoPrice": "Compare {category} prices in Latvia ({count} products). Check lowest shipping-inclusive prices and price history on Skops.lv.",
+	"seo.productTitle": "{title} from {price} | {site}",
+	"seo.productDescriptionRange": "{title} lowest price in Latvia from {min} to {max} ({offers}). Compare total price with shipping and price history on Skops.lv.",
+	"seo.productDescriptionSingle": "{title} price in Latvia from {min} ({offers}). Compare total price with shipping, stock status and price history on Skops.lv.",
+	"seo.productImageAlt": "{title} price in Latvia",
+	"search.metaDescription": "Search and compare PC component prices across Latvian online stores by model, brand, or MPN on Skops.lv.",
+
+	"about.title": "About Skops.lv",
+	"about.intro": "Skops.lv is an independent PC hardware price comparison platform for the Baltics, launching in Latvia with a focus on speed, clarity, and accurate model matching.",
+	"about.missionTitle": "Our mission",
+	"about.missionBody": "To help shoppers quickly find the lowest total price for monitors, graphics cards, processors, memory, SSDs, and motherboards across Latvian retailers without visual clutter.",
+	"about.howItWorksTitle": "How comparison works",
+	"about.howItWorksBody": "Listings from competing stores are matched using Manufacturer Part Numbers (MPN), EAN/GTIN barcodes, and normalized specifications. Each product tracks real daily lowest prices and shipping-inclusive totals.",
+	"about.independenceTitle": "Independence & transparency",
+	"about.independenceBody": "Skops.lv does not sell products or process payments. Outbound links open the original retailer product page directly, and we never publish fake reviews or synthetic price curves.",
+	"about.contactTitle": "Contact",
+	"about.contactBody": "Questions about data accuracy, store partnerships, or privacy? Email us at info@skops.lv."
 }

@@ -15,7 +15,6 @@
 	import PriceAlertModal from '$lib/components/PriceAlertModal.svelte';
 	import CookieNotice from '$lib/components/CookieNotice.svelte';
 	import { createUserStateContext } from '$lib/components/user-state.svelte';
-	import { t } from '$lib/i18n';
 
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();
 
@@ -25,16 +24,18 @@
 		userState.hydrate(data.favoriteIds, data.favorites, data.alerts);
 	});
 
+	const isNoindex = $derived(
+		page.status >= 400 || page.url.pathname === '/search' || page.url.search.length > 0
+	);
 	const canonicalUrl = $derived(`${data.siteUrl}${page.url.pathname}`);
 </script>
 
 <svelte:head>
-	<title>{t(data.locale, 'site.title')}</title>
-	<meta name="description" content={t(data.locale, 'site.description')} />
-	<link rel="canonical" href={canonicalUrl} />
-	<link rel="alternate" hreflang="lv" href={canonicalUrl} />
-	<link rel="alternate" hreflang="en" href="{canonicalUrl}?lang=en" />
-	<link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+	{#if isNoindex}
+		<meta name="robots" content="noindex, follow" />
+	{:else}
+		<link rel="canonical" href={canonicalUrl} />
+	{/if}
 </svelte:head>
 
 <div class="flex min-h-screen flex-col bg-linen text-ink">

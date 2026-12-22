@@ -248,6 +248,7 @@
 	"footer.cookies": "Küpsised",
 	"footer.forStores": "Poodidele",
 	"footer.disclaimer": "Lahtiütlus",
+	"footer.about": "Skops.lv-st",
 	"footer.terms": "Tingimused",
 	"footer.contact": "Kontakt",
 	"footer.activeMarket": "Aktiivne",
@@ -369,5 +370,27 @@
 	"stock.outOfStock": "Otsas",
 
 	"delivery.workDaysRange": "{min}–{max} tööpäeva",
-	"delivery.workDaysSingle": "{days} tööpäev"
+	"delivery.workDaysSingle": "{days} tööpäev",
+
+	"seo.homeTitle": "Skops.lv | Arvutikomponentide hinnavõrdlus Lätis",
+	"seo.homeDescription": "Võrdle monitoride, graafikakaartide, protsessorite, RAM-i, SSD-de ja emaplaatide hindu Läti poodides koos tarnekulu ja hinnaajalooga.",
+	"seo.categoryTitle": "{category} hinnad Lätis ({count}) | {site}",
+	"seo.categoryDescription": "Võrdle {category} hindu Lätis: {count} toodet alates {minPrice}. Vaata soodsaimaid hindu koos tarnega Skops.lv.",
+	"seo.categoryDescriptionNoPrice": "Võrdle {category} hindu Lätis ({count} toodet). Vaata soodsaimaid hindu koos tarnega Skops.lv.",
+	"seo.productTitle": "{title} hind alates {price} | {site}",
+	"seo.productDescriptionRange": "{title} soodsaim hind Lätis alates {min} kuni {max} ({offers}). Võrdle koguhinda koos tarnega Skops.lv.",
+	"seo.productDescriptionSingle": "{title} hind Lätis alates {min} ({offers}). Võrdle koguhinda koos tarne ja hinnaajalooga Skops.lv.",
+	"seo.productImageAlt": "{title} hind Lätis",
+	"search.metaDescription": "Otsi ja võrdle arvutikomponentide hindu Läti poodides mudeli, brändi või MPN-koodi järgi Skops.lv.",
+
+	"about.title": "Skops.lv-st",
+	"about.intro": "Skops.lv on sõltumatu arvutikomponentide hinnavõrdlusplatvorm Baltimaadele, alustades Lätist.",
+	"about.missionTitle": "Meie eesmärk",
+	"about.missionBody": "Aidata ostjatel kiiresti leida soodsaim koguhind monitoridele, graafikakaartidele, protsessoritele, mäludele, SSD-dele ja emaplaatidele.",
+	"about.howItWorksTitle": "Kuidas võrdlus töötab",
+	"about.howItWorksBody": "Erinevate poodide pakkumised seotakse MPN- ja EAN/GTIN-koodide ning tehniliste näitajate alusel. Näitame tegelikku igapäevast hinnaajalugu ja tarnekuluga koguhindu.",
+	"about.independenceTitle": "Sõltumatus ja läbipaistvus",
+	"about.independenceBody": "Skops.lv ei müü tooteid ega töötle makseid. Välislingid viivad otse kaupmehe tootelehele ning me ei avalda võltsarvustusi ega sünteetilist hinnaajalugu.",
+	"about.contactTitle": "Kontakt",
+	"about.contactBody": "Küsimused andmete täpsuse, koostöö või privaatsuse kohta? Kirjuta aadressile info@skops.lv."
 }

@@ -16,7 +16,7 @@
 
 <svelte:head>
 	<title>{data.query ? `${data.query} | ${t(locale, 'site.name')}` : `${t(locale, 'search.title')} | ${t(locale, 'site.name')}`}</title>
-	<meta name="robots" content="noindex, follow" />
+	<meta name="description" content={t(locale, 'search.metaDescription')} />
 </svelte:head>
 
 <div class="mx-auto max-w-[1280px] px-4 py-5 sm:px-6 sm:py-6">

@@ -2043,15 +2043,18 @@ export async function getHealthStats(): Promise<{ products: number; offers: numb
 }
 
 export async function getSitemapEntries(): Promise<{
-	categories: Array<{ slug: string }>;
+	latestUpdatedAt: string | null;
+	categories: Array<{ slug: string; updatedAt: string | null }>;
 	products: Array<{ slug: string; updatedAt: string }>;
 }> {
 	await ensureDbInitialized();
 	const [catRes, prodRes] = await Promise.all([
 		client.execute(`
-			SELECT c.slug
+			SELECT c.slug, MAX(p.updated_at) AS last_updated
 			FROM categories c
+			LEFT JOIN canonical_products p ON p.category_id = c.id AND p.offer_count > 0
 			WHERE c.parent_id IS NOT NULL
+			GROUP BY c.id, c.slug, c.display_order
 			ORDER BY c.display_order ASC, c.id ASC;
 		`),
 		client.execute(`
@@ -2061,11 +2064,22 @@ export async function getSitemapEntries(): Promise<{
 			ORDER BY popularity_score DESC, id ASC;
 		`)
 	]);
+	const products = prodRes.rows.map((r) => ({
+		slug: String(r.slug),
+		updatedAt: String(r.updated_at ?? '')
+	}));
+	let latestUpdatedAt: string | null = null;
+	for (const p of products) {
+		if (p.updatedAt && (!latestUpdatedAt || p.updatedAt > latestUpdatedAt)) {
+			latestUpdatedAt = p.updatedAt;
+		}
+	}
 	return {
-		categories: catRes.rows.map((r) => ({ slug: String(r.slug) })),
-		products: prodRes.rows.map((r) => ({
+		latestUpdatedAt,
+		categories: catRes.rows.map((r) => ({
 			slug: String(r.slug),
-			updatedAt: String(r.updated_at ?? '')
-		}))
+			updatedAt: r.last_updated ? String(r.last_updated) : null
+		})),
+		products
 	};
 }

@@ -10,6 +10,7 @@
 
 <svelte:head>
 	<title>{is404 ? t(locale, 'error.notFoundTitle') : t(locale, 'error.serverErrorTitle')} | {t(locale, 'site.name')}</title>
+	<meta name="description" content={is404 ? t(locale, 'error.notFoundBody') : t(locale, 'error.serverErrorBody')} />
 </svelte:head>
 
 <div class="mx-auto flex max-w-[640px] flex-col items-center justify-center px-4 py-20 text-center">

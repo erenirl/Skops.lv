@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageData } from './$types';
 	import { t } from '$lib/i18n';
+	import { LOCALES } from '$lib/i18n/locales';
 	import { ArrowRight, BarChart3 } from '@lucide/svelte';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import ProductCarousel from '$lib/components/ProductCarousel.svelte';
@@ -17,11 +18,48 @@
 	);
 	const hasCatalog = $derived(home.stats.productCount > 0);
 	const CATEGORY_SVG_SLUGS = new Set(['monitors', 'gpus', 'cpus', 'ram', 'ssds', 'motherboards']);
+
+	const homeJsonLd = $derived.by(() => {
+		const siteUrl = data.siteUrl;
+		const description = t(locale, 'seo.homeDescription');
+		const graph = {
+			'@context': 'https://schema.org',
+			'@graph': [
+				{
+					'@type': 'Organization',
+					'@id': `${siteUrl}/#organization`,
+					name: 'Skops.lv',
+					url: siteUrl,
+					email: 'info@skops.lv',
+					logo: `${siteUrl}/favicon.svg`,
+					description,
+					contactPoint: {
+						'@type': 'ContactPoint',
+						contactType: 'customer support',
+						email: 'info@skops.lv',
+						availableLanguage: ['lv', 'en', 'lt', 'et', 'ru']
+					}
+				},
+				{
+					'@type': 'WebSite',
+					'@id': `${siteUrl}/#website`,
+					name: 'Skops.lv',
+					url: siteUrl,
+					inLanguage: LOCALES[locale].htmlLang,
+					publisher: {
+						'@id': `${siteUrl}/#organization`
+					}
+				}
+			]
+		};
+		return JSON.stringify(graph).replace(/</g, '\\u003c');
+	});
 </script>
 
 <svelte:head>
-	<title>{t(locale, 'site.title')}</title>
-	<meta name="description" content={t(locale, 'site.description')} />
+	<title>{t(locale, 'seo.homeTitle')}</title>
+	<meta name="description" content={t(locale, 'seo.homeDescription')} />
+	{@html `<script type="application/ld+json">${homeJsonLd}</script>`}
 </svelte:head>
 
 <div class="mx-auto max-w-[1280px] px-4 py-5 sm:px-6 sm:py-7">

@@ -1,0 +1,23 @@
+# Skops.lv
+
+> Skops.lv is an independent Baltic PC hardware price comparison engine launching in Latvia (EUR), matching competing retail listings via EAN/GTIN, MPN, and normalized specifications, with transparent shipping-inclusive totals and daily real price history.
+
+## Key Categories
+- [Monitors](https://skops.lv/c/monitors): Compare PC monitor prices across Latvian online stores.
+- [Graphics Cards (GPUs)](https://skops.lv/c/gpus): Compare NVIDIA and AMD GPU prices and VRAM specs.
+- [Processors (CPUs)](https://skops.lv/c/cpus): Compare AMD Ryzen and Intel Core CPU prices.
+- [Memory (RAM)](https://skops.lv/c/ram): Compare DDR4 and DDR5 memory kit prices.
+- [SSD Drives](https://skops.lv/c/ssds): Compare NVMe M.2 and SATA SSD prices.
+- [Motherboards](https://skops.lv/c/motherboards): Compare AM5, AM4, and Intel socket motherboard prices.
+
+## Information & Policies
+- [About Skops.lv](https://skops.lv/about): Platform mission, matching methodology, and independence.
+- [For Stores & Partners](https://skops.lv/partners): Free beta listings and native Salidzini.lv / Kurpirkt.lv XML/CSV feed support.
+- [Privacy Policy](https://skops.lv/privacy): GDPR Art. 13 privacy disclosure and data minimization policy.
+- [Cookie & Storage Policy](https://skops.lv/cookies): Strictly necessary technical storage table.
+- [Disclaimer](https://skops.lv/disclaimer): Data freshness and outbound link policy.
+- [XML Sitemap](https://skops.lv/sitemap.xml): Canonical Latvian category and product URLs.
+
+## Contact
+- Email: info@skops.lv
+- Default Language: Latvian (`lv`), Currency: `EUR`

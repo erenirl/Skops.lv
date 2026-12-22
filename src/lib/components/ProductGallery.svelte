@@ -70,7 +70,10 @@
 						<img
 							src={imgUrl}
 							alt="{alt} {idx + 1}"
+							width="480"
+							height="300"
 							loading={idx === 0 ? 'eager' : 'lazy'}
+							fetchpriority={idx === 0 ? 'high' : undefined}
 							decoding="async"
 							referrerpolicy="no-referrer"
 							onerror={handleImageError}
@@ -84,7 +87,10 @@
 				<img
 					src={safeImages[0]}
 					{alt}
+					width="480"
+					height="300"
 					loading="eager"
+					fetchpriority="high"
 					decoding="async"
 					referrerpolicy="no-referrer"
 					onerror={handleImageError}
@@ -126,6 +132,8 @@
 					<img
 						src={imgUrl}
 						alt=""
+						width="56"
+						height="56"
 						loading="lazy"
 						decoding="async"
 						referrerpolicy="no-referrer"

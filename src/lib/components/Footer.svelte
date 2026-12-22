@@ -120,7 +120,9 @@
 					</h3>
 					<ul class="space-y-2 text-sm text-white/75">
 						<li><a href="/c/pc-parts" class="hover:text-amber-soft">{t(locale, 'nav.allCategories')}</a></li>
+						<li><a href="/about" class="hover:text-amber-soft">{t(locale, 'footer.about')}</a></li>
 						<li><a href="/partners" class="hover:text-amber-soft">{t(locale, 'footer.forStores')}</a></li>
+						<li><a href="mailto:info@skops.lv" class="hover:text-amber-soft">{t(locale, 'footer.contact')}</a></li>
 						<li><a href="/privacy" class="hover:text-amber-soft">{t(locale, 'footer.privacy')}</a></li>
 						<li><a href="/cookies" class="hover:text-amber-soft">{t(locale, 'footer.cookies')}</a></li>
 						<li><a href="/disclaimer" class="hover:text-amber-soft">{t(locale, 'footer.disclaimer')}</a></li>

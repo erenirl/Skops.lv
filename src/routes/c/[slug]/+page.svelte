@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import type { PageData } from './$types';
 	import { formatPrice, formatPriceShort, t } from '$lib/i18n';
+	import { LOCALES } from '$lib/i18n/locales';
 	import {
 		ChevronDown,
 		ChevronLeft,
@@ -392,14 +393,82 @@
 		{ value: 'spread_desc', labelKey: 'category.sortSpreadDesc' },
 		{ value: 'offers_desc', labelKey: 'category.sortOffersDesc' }
 	];
+
+	const categoryMetaTitle = $derived(
+		t(locale, 'seo.categoryTitle', {
+			category: cat.category.name,
+			count: cat.total,
+			site: t(locale, 'site.name')
+		})
+	);
+
+	const categoryMetaDescription = $derived(
+		cat.priceBounds.minCents > 0
+			? t(locale, 'seo.categoryDescription', {
+					category: cat.category.name,
+					count: cat.total,
+					minPrice: formatPrice(cat.priceBounds.minCents, locale)
+				})
+			: t(locale, 'seo.categoryDescriptionNoPrice', {
+					category: cat.category.name,
+					count: cat.total
+				})
+	);
+
+	const categoryJsonLd = $derived.by(() => {
+		const siteUrl = data.siteUrl;
+		const categoryUrl = `${siteUrl}/c/${cat.category.slug}`;
+		const breadcrumbItems: Array<Record<string, unknown>> = [
+			{
+				'@type': 'ListItem',
+				position: 1,
+				name: t(locale, 'category.breadcrumbHome'),
+				item: `${siteUrl}/`
+			}
+		];
+		cat.breadcrumbs.forEach((crumb, idx) => {
+			breadcrumbItems.push({
+				'@type': 'ListItem',
+				position: idx + 2,
+				name: crumb.name,
+				item: `${siteUrl}/c/${crumb.slug}`
+			});
+		});
+
+		const graph = {
+			'@context': 'https://schema.org',
+			'@graph': [
+				{
+					'@type': 'CollectionPage',
+					name: cat.category.name,
+					description: categoryMetaDescription,
+					url: categoryUrl,
+					inLanguage: LOCALES[locale].htmlLang,
+					mainEntity: {
+						'@type': 'ItemList',
+						numberOfItems: cat.total,
+						itemListElement: cat.products.slice(0, 20).map((p, idx) => ({
+							'@type': 'ListItem',
+							position: idx + 1,
+							name: p.title,
+							url: `${siteUrl}/p/${p.slug}`
+						}))
+					}
+				},
+				{
+					'@type': 'BreadcrumbList',
+					itemListElement: breadcrumbItems
+				}
+			]
+		};
+		return JSON.stringify(graph).replace(/</g, '\\u003c');
+	});
 </script>
 
 <svelte:head>
-	<title>{cat.category.name} | {t(locale, 'site.name')}</title>
-	<meta name="description" content={cat.category.description || t(locale, 'site.description')} />
-	{#if page.url.search.length > 0}
-		<meta name="robots" content="noindex, follow" />
-	{/if}
+	<title>{categoryMetaTitle}</title>
+	<meta name="description" content={categoryMetaDescription} />
+	{@html `<script type="application/ld+json">${categoryJsonLd}</script>`}
 </svelte:head>
 
 {#snippet filterPanelContent()}
@@ -784,6 +853,8 @@
 								<img
 									src={banner.image || PLACEHOLDER_IMAGE_DATA_URI}
 									alt={banner.title}
+									width="64"
+									height="56"
 									loading="lazy"
 									decoding="async"
 									referrerpolicy="no-referrer"
@@ -855,7 +926,9 @@
 										<a href="/p/{rp.slug}" class="mb-1.5 flex h-20 items-center justify-center p-1">
 											<img
 												src={rp.imageUrl || PLACEHOLDER_IMAGE_DATA_URI}
-												alt={rp.title}
+												alt={t(locale, 'seo.productImageAlt', { title: rp.title })}
+												width="116"
+												height="80"
 												loading="lazy"
 												decoding="async"
 												referrerpolicy="no-referrer"

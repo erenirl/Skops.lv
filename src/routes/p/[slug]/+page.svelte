@@ -85,51 +85,122 @@
 			// ignore clipboard errors in restricted contexts
 		}
 	}
+	const lowCents = $derived(product.minPriceCents ?? detail.offers[0]?.priceCents ?? null);
+	const highCents = $derived(
+		product.maxPriceCents ??
+			(detail.offers.length > 0 ? Math.max(...detail.offers.map((o) => o.priceCents)) : lowCents)
+	);
+	const productMetaTitle = $derived(
+		lowCents !== null
+			? t(locale, 'seo.productTitle', {
+					title: product.title,
+					price: formatPrice(lowCents, locale),
+					site: t(locale, 'site.name')
+				})
+			: `${product.title} | ${t(locale, 'site.name')}`
+	);
+	const productMetaDescription = $derived.by(() => {
+		const offersCount = detail.offers.length || product.offerCount;
+		const offersLabel =
+			offersCount === 1
+				? t(locale, 'badge.offersCountOne', { count: offersCount })
+				: t(locale, 'badge.offersCount', { count: offersCount });
+		if (lowCents !== null && highCents !== null && highCents > lowCents) {
+			return t(locale, 'seo.productDescriptionRange', {
+				title: product.title,
+				min: formatPrice(lowCents, locale),
+				max: formatPrice(highCents, locale),
+				offers: offersLabel
+			});
+		}
+		if (lowCents !== null) {
+			return t(locale, 'seo.productDescriptionSingle', {
+				title: product.title,
+				min: formatPrice(lowCents, locale),
+				offers: offersLabel
+			});
+		}
+		return product.summary || t(locale, 'site.description');
+	});
 	const productJsonLd = $derived.by(() => {
-		const offerUrls = detail.offers;
-		const lowCents = product.minPriceCents ?? offerUrls[0]?.priceCents ?? null;
-		const highCents =
-			product.maxPriceCents ??
-			(offerUrls.length > 0 ? Math.max(...offerUrls.map((o) => o.priceCents)) : lowCents);
-		const schema: Record<string, unknown> = {
-			'@context': 'https://schema.org',
+		const offerList = detail.offers;
+		const httpImages = galleryImages.filter((u) => u.startsWith('http'));
+		const productUrl = `${data.siteUrl}/p/${product.slug}`;
+		const productNode: Record<string, unknown> = {
 			'@type': 'Product',
 			name: product.title,
-			image: galleryImages.filter((u) => u.startsWith('http')),
-			description: product.summary || product.title
+			url: productUrl,
+			description: productMetaDescription
 		};
-		if (product.brandName) {
-			schema.brand = { '@type': 'Brand', name: product.brandName };
+		if (httpImages.length > 0) {
+			productNode.image = httpImages;
 		}
-		if (product.mpn) schema.mpn = product.mpn;
-		if (product.gtinEan) schema.gtin13 = product.gtinEan;
-		if (lowCents !== null && offerUrls.length > 0) {
-			schema.offers = {
+		if (product.brandName) {
+			productNode.brand = { '@type': 'Brand', name: product.brandName };
+		}
+		if (product.mpn) productNode.mpn = product.mpn;
+		if (product.gtinEan) productNode.gtin = product.gtinEan;
+		if (lowCents !== null && offerList.length > 0) {
+			productNode.offers = {
 				'@type': 'AggregateOffer',
 				priceCurrency: 'EUR',
-				lowPrice: (lowCents / 100).toFixed(2),
-				highPrice: ((highCents ?? lowCents) / 100).toFixed(2),
-				offerCount: offerUrls.length,
-				availability: offerUrls.some((o) => o.inStock)
+				lowPrice: Number((lowCents / 100).toFixed(2)),
+				highPrice: Number(((highCents ?? lowCents) / 100).toFixed(2)),
+				offerCount: offerList.length,
+				availability: offerList.some((o) => o.inStock)
 					? 'https://schema.org/InStock'
 					: 'https://schema.org/OutOfStock'
 			};
 		}
 		// Strictly omit aggregateRating / review unless verified real reviews exist
 		if (product.reviewCount > 0 && product.rating > 0) {
-			schema.aggregateRating = {
+			productNode.aggregateRating = {
 				'@type': 'AggregateRating',
-				ratingValue: product.rating.toFixed(1),
+				ratingValue: Number(product.rating.toFixed(1)),
 				reviewCount: product.reviewCount
 			};
 		}
-		return JSON.stringify(schema).replace(/</g, '\\u003c');
+
+		const breadcrumbItems: Array<Record<string, unknown>> = [
+			{
+				'@type': 'ListItem',
+				position: 1,
+				name: t(locale, 'category.breadcrumbHome'),
+				item: `${data.siteUrl}/`
+			}
+		];
+		detail.breadcrumbs.forEach((crumb, idx) => {
+			breadcrumbItems.push({
+				'@type': 'ListItem',
+				position: idx + 2,
+				name: crumb.name,
+				item: `${data.siteUrl}/c/${crumb.slug}`
+			});
+		});
+		breadcrumbItems.push({
+			'@type': 'ListItem',
+			position: breadcrumbItems.length + 1,
+			name: product.title,
+			item: productUrl
+		});
+
+		const graph = {
+			'@context': 'https://schema.org',
+			'@graph': [
+				productNode,
+				{
+					'@type': 'BreadcrumbList',
+					itemListElement: breadcrumbItems
+				}
+			]
+		};
+		return JSON.stringify(graph).replace(/</g, '\\u003c');
 	});
 </script>
 
 <svelte:head>
-	<title>{product.title} | {t(locale, 'site.name')}</title>
-	<meta name="description" content={product.summary || t(locale, 'site.description')} />
+	<title>{productMetaTitle}</title>
+	<meta name="description" content={productMetaDescription} />
 	{@html `<script type="application/ld+json">${productJsonLd}</script>`}
 </svelte:head>
 
@@ -153,7 +224,7 @@
 		<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 			<!-- Left column: Compact multi-image gallery + floating action icons -->
 			<div class="lg:col-span-5">
-				<ProductGallery images={galleryImages} alt={product.title}>
+				<ProductGallery images={galleryImages} alt={t(locale, 'seo.productImageAlt', { title: product.title })}>
 					{#snippet actions()}
 						<button
 							type="button"

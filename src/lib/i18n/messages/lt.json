@@ -248,6 +248,7 @@
 	"footer.cookies": "Slapukai",
 	"footer.forStores": "Parduotuvėms",
 	"footer.disclaimer": "Atsakomybės ribojimas",
+	"footer.about": "Apie Skops.lv",
 	"footer.terms": "Sąlygos",
 	"footer.contact": "Kontaktai",
 	"footer.activeMarket": "Aktyvi",
@@ -369,5 +370,27 @@
 	"stock.outOfStock": "Nėra sandėlyje",
 
 	"delivery.workDaysRange": "{min}–{max} darbo dienos",
-	"delivery.workDaysSingle": "{days} darbo diena"
+	"delivery.workDaysSingle": "{days} darbo diena",
+
+	"seo.homeTitle": "Skops.lv | Kompiuterių komponentų kainų palyginimas",
+	"seo.homeDescription": "Palyginkite monitorių, vaizdo plokščių, procesorių, RAM, SSD ir pagrindinių plokščių kainas Latvijos parduotuvėse su pristatymu ir kainų istorija.",
+	"seo.categoryTitle": "{category} kainos Latvijoje ({count}) | {site}",
+	"seo.categoryDescription": "Palyginkite {category} kainas Latvijoje: {count} prekės nuo {minPrice}. Peržiūrėkite mažiausias kainas su pristatymu Skops.lv.",
+	"seo.categoryDescriptionNoPrice": "Palyginkite {category} kainas Latvijoje ({count} prekės). Peržiūrėkite mažiausias kainas su pristatymu Skops.lv.",
+	"seo.productTitle": "{title} kaina nuo {price} | {site}",
+	"seo.productDescriptionRange": "{title} mažiausia kaina Latvijoje nuo {min} iki {max} ({offers}). Palyginkite bendrą kainą su pristatymu Skops.lv.",
+	"seo.productDescriptionSingle": "{title} kaina Latvijoje nuo {min} ({offers}). Palyginkite kainą su pristatymu ir kainų istorija Skops.lv.",
+	"seo.productImageAlt": "{title} kaina Latvijoje",
+	"search.metaDescription": "Ieškokite ir palyginkite kompiuterių komponentų kainas Latvijos parduotuvėse pagal modelį, prekės ženklą ar MPN kodą Skops.lv.",
+
+	"about.title": "Apie Skops.lv",
+	"about.intro": "Skops.lv yra nepriklausoma kompiuterių komponentų kainų palyginimo platforma Baltijos šalims, pradėjusi veiklą Latvijoje.",
+	"about.missionTitle": "Mūsų tikslas",
+	"about.missionBody": "Padėti pirkėjams greitai rasti mažiausią galutinę kainą monitoriams, vaizdo plokštėms, procesoriams, RAM, SSD ir pagrindinėms plokštėms.",
+	"about.howItWorksTitle": "Kaip veikia palyginimas",
+	"about.howItWorksBody": "Skirtingų parduotuvių pasiūlymai sujungiami pagal MPN, EAN/GTIN kodus ir technines specifikacijas. Rodome tikrą kasdienę kainų istoriją ir kainas su pristatymu.",
+	"about.independenceTitle": "Nepriklausomumas ir skaidrumas",
+	"about.independenceBody": "Skops.lv neparduoda prekių ir neapdorojame mokėjimų. Nuorodos veda tiesiai į pardavėjo puslapį, o netikrų atsiliepimų ar dirbtinių kainų kreivių nepublikuojame.",
+	"about.contactTitle": "Kontaktai",
+	"about.contactBody": "Turite klausimų dėl duomenų tikslumo, partnerystės ar privatumo? Rašykite info@skops.lv."
 }

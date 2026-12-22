@@ -248,6 +248,7 @@
 	"footer.cookies": "Cookie",
 	"footer.forStores": "Магазинам",
 	"footer.disclaimer": "Отказ от ответственности",
+	"footer.about": "О Skops.lv",
 	"footer.terms": "Условия",
 	"footer.contact": "Контакты",
 	"footer.activeMarket": "Активен",
@@ -369,5 +370,27 @@
 	"stock.outOfStock": "Нет в наличии",
 
 	"delivery.workDaysRange": "{min}–{max} рабочих дня",
-	"delivery.workDaysSingle": "{days} рабочий день"
+	"delivery.workDaysSingle": "{days} рабочий день",
+
+	"seo.homeTitle": "Skops.lv | Сравнение цен на комплектующие в Латвии",
+	"seo.homeDescription": "Сравнивайте цены на мониторы, видеокарты, процессоры, RAM, SSD и материнские платы в магазинах Латвии с учетом доставки и истории цен.",
+	"seo.categoryTitle": "{category} цены в Латвии ({count}) | {site}",
+	"seo.categoryDescription": "Сравните цены на {category} в Латвии: {count} товаров от {minPrice}. Смотрите лучшие цены с доставкой и историю цен на Skops.lv.",
+	"seo.categoryDescriptionNoPrice": "Сравните цены на {category} в Латвии ({count} товаров). Смотрите лучшие цены с доставкой и историю цен на Skops.lv.",
+	"seo.productTitle": "{title} цена от {price} | {site}",
+	"seo.productDescriptionRange": "{title} лучшая цена в Латвии от {min} до {max} ({offers}). Сравните итоговую цену с доставкой и историю цен на Skops.lv.",
+	"seo.productDescriptionSingle": "{title} цена в Латвии от {min} ({offers}). Сравните цену с доставкой, наличие и историю цен на Skops.lv.",
+	"seo.productImageAlt": "{title} цена в Латвии",
+	"search.metaDescription": "Ищите и сравнивайте цены на компьютерные комплектующие в магазинах Латвии по модели, бренду или MPN на Skops.lv.",
+
+	"about.title": "О Skops.lv",
+	"about.intro": "Skops.lv — независимая платформа сравнения цен на компьютерные комплектующие для Балтии, запущенная в Латвии.",
+	"about.missionTitle": "Наша цель",
+	"about.missionBody": "Помочь покупателям быстро находить минимальную итоговую цену на мониторы, видеокарты, процессоры, память, SSD и материнские платы в магазинах Латвии.",
+	"about.howItWorksTitle": "Как работает сравнение",
+	"about.howItWorksBody": "Предложения разных магазинов объединяются по коду производителя (MPN), штрихкоду EAN/GTIN и характеристикам. Для каждого товара показана реальная ежедневная история цен и цена с доставкой.",
+	"about.independenceTitle": "Независимость и прозрачность",
+	"about.independenceBody": "Skops.lv не продает товары и не принимает платежи. Ссылки ведут напрямую на страницу продавца, а фейковые отзывы и искусственные графики цен не публикуются.",
+	"about.contactTitle": "Контакты",
+	"about.contactBody": "Вопросы о точности данных, подключении магазина или конфиденциальности? Пишите на info@skops.lv."
 }

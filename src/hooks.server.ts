@@ -6,27 +6,9 @@ const LOCALE_COOKIE = 'skops_locale';
 const SESSION_COOKIE = 'skops_session';
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
-function parseAcceptLanguage(header: string | null): Locale | null {
-	if (!header) return null;
-	const parts = header
-		.split(',')
-		.map((part) => {
-			const [lang, qPart] = part.trim().split(';');
-			const q = qPart?.startsWith('q=') ? Number(qPart.slice(2)) : 1;
-			return { code: (lang ?? '').trim().slice(0, 2).toLowerCase(), q: Number.isFinite(q) ? q : 1 };
-		})
-		.sort((a, b) => b.q - a.q);
-
-	for (const part of parts) {
-		if (isValidLocale(part.code)) {
-			return part.code;
-		}
-	}
-	return null;
-}
-
 export const handle: Handle = async ({ event, resolve }) => {
-	// 1. Resolve locale: ?lang= > cookie > Accept-Language > default ('lv')
+	// 1. Resolve locale: ?lang= > cookie > default ('lv')
+	// Never auto-switch clean URLs on Accept-Language so crawlers always receive Latvian SSR HTML.
 	const langParam = event.url.searchParams.get('lang');
 	const cookieLocale = event.cookies.get(LOCALE_COOKIE);
 
@@ -41,8 +23,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		});
 	} else if (cookieLocale && isValidLocale(cookieLocale)) {
 		locale = cookieLocale;
-	} else {
-		locale = parseAcceptLanguage(event.request.headers.get('accept-language')) ?? DEFAULT_LOCALE;
 	}
 
 	// 2. Persistent session cookie for favorites & price alerts

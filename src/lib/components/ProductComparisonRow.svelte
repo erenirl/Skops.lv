@@ -41,7 +41,9 @@
 			{/if}
 			<img
 				src={product.imageUrl || PLACEHOLDER_IMAGE_DATA_URI}
-				alt={product.title}
+				alt={t(locale, 'seo.productImageAlt', { title: product.title })}
+				width="164"
+				height="132"
 				loading="lazy"
 				decoding="async"
 				referrerpolicy="no-referrer"

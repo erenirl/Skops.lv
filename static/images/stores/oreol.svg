@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 338 100" width="338" height="100" role="img" aria-label="OREOL logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 337 101" width="337" height="101" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" role="img" aria-label="OREOL logo">
   <defs>
     
-    <mask id="r-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="338" height="100">
-      <rect x="0" y="0" width="338" height="100" fill="#FFFFFF" />
+    <mask id="r-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="337" height="101">
+      <rect x="0" y="0" width="337" height="101" fill="#FFFFFF" />
       <path transform="translate(119.5, 50.5) rotate(-46)" d="M 38.79 -16.99 A 66 21 0 1 1 -52.01 -12.93 A 57 18 0 1 0 38.79 -16.99 Z" fill="#000000" stroke="#000000" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" />
     </mask>
   </defs>
